@@ -16,6 +16,9 @@ from pypr3.player import Player
 from pypr3.renderer import Renderer
 
 
+LOG_FILE = "app.log"
+
+
 pygame.init()
 mimetypes.init()
 
@@ -105,6 +108,8 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    logger.add(LOG_FILE)
+
     main()
 
     pygame.quit()
