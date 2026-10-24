@@ -21,5 +21,6 @@ default = true
 
 [dependency-groups]
 dev = [
+    "black>=26.10.1",
     "pyinstaller>=6.22.2",
 ]

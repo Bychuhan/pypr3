@@ -4,4 +4,7 @@
         "reportUnboundVariable": "error",
         "reportUndefinedVariable": "error"
     },
+    "[python]": {
+        "editor.defaultFormatter": "ms-python.black-formatter"
+    }
 }
