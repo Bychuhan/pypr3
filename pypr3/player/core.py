@@ -234,7 +234,15 @@ class Player:
                 if path.stem == "info":
                     logger.debug(f"Found info file: {file_name}")
 
-                    parser = ChartInfo.get_parser(path)
+                    try:
+                        parser = ChartInfo.get_parser(path)
+                    except ValueError:
+                        logger.opt(colors=True).exception(
+                            "Failed to load info: '<yellow>{}</yellow>'",
+                            path
+                        )
+
+                        continue
 
                     with pez.open(file_name) as f:
                         self.info = ChartInfo.from_any(
