@@ -9,15 +9,21 @@ from pypr3.utils import rotate_translate
 
 
 class Renderer:
-    def __init__(self, resource_manager: ResourceManager, gl_version: int = 330, standalone: bool = False) -> None:
+    def __init__(
+        self,
+        resource_manager: ResourceManager,
+        gl_version: int = 330,
+        standalone: bool = False,
+    ) -> None:
         self._resource_manager = resource_manager
 
-        self.ctx = mgl.create_context(
-            require=gl_version, standalone=standalone)
+        self.ctx = mgl.create_context(require=gl_version, standalone=standalone)
 
         self.ctx.blend_func = (  # type: ignore
-            mgl.SRC_ALPHA, mgl.ONE_MINUS_SRC_ALPHA,
-            mgl.ONE, mgl.ONE
+            mgl.SRC_ALPHA,
+            mgl.ONE_MINUS_SRC_ALPHA,
+            mgl.ONE,
+            mgl.ONE,
         )
 
         self._init_shaders()
@@ -36,18 +42,10 @@ class Renderer:
                 ctx=self.ctx,
                 vertex_shader=vs,
                 fragment_shader=fs,
-                vertices=[
-                    -1.0, -1.0,
-                    1.0, -1.0,
-                    1.0,  1.0,
-                    -1.0,  1.0
-                ],
+                vertices=[-1.0, -1.0, 1.0, -1.0, 1.0, 1.0, -1.0, 1.0],
                 vertex_format="2f",
                 attributes=["in_pos"],
-                indices=[
-                    0, 1, 2,
-                    0, 3, 2
-                ]
+                indices=[0, 1, 2, 0, 3, 2],
             )
 
         vs = self._resource_manager.get_shader("texture", "vert")
@@ -61,17 +59,26 @@ class Renderer:
                 vertex_shader=vs,
                 fragment_shader=fs,
                 vertices=[
-                    -1.0, -1.0, 0.0, 0.0,
-                    1.0, -1.0, 1.0, 0.0,
-                    1.0, 1.0, 1.0, 1.0,
-                    -1.0, 1.0, 0.0, 1.0
+                    -1.0,
+                    -1.0,
+                    0.0,
+                    0.0,
+                    1.0,
+                    -1.0,
+                    1.0,
+                    0.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    -1.0,
+                    1.0,
+                    0.0,
+                    1.0,
                 ],
                 vertex_format="2f 2f",
                 attributes=["in_pos", "in_texCoord"],
-                indices=[
-                    0, 1, 2,
-                    0, 3, 2
-                ]
+                indices=[0, 1, 2, 0, 3, 2],
             )
 
     def set_blend(self, enable: bool):
@@ -80,12 +87,22 @@ class Renderer:
         else:
             self.ctx.disable(mgl.BLEND)
 
-    def clear(self, r: float = 0, g: float = 0, b: float = 0, a: float = 0, depth: float = 1):
+    def clear(
+        self, r: float = 0, g: float = 0, b: float = 0, a: float = 0, depth: float = 1
+    ):
         self.ctx.clear(r, g, b, a, depth)
 
-    def render_rect(self, screen_size: tuple[int, int], x: float, y: float, width: float, height: float,
-                    rotation: float, anchor: tuple[float, float] = (0.5, 0.5),
-                    color: tuple[float, float, float, float] = (1, 1, 1, 1)):
+    def render_rect(
+        self,
+        screen_size: tuple[int, int],
+        x: float,
+        y: float,
+        width: float,
+        height: float,
+        rotation: float,
+        anchor: tuple[float, float] = (0.5, 0.5),
+        color: tuple[float, float, float, float] = (1, 1, 1, 1),
+    ):
         if not self._rect_shader:
             return
 
@@ -98,9 +115,19 @@ class Renderer:
 
         self._rect_shader.render(mgl.TRIANGLES)
 
-    def render_texture(self, screen_size: tuple[int, int], texture: mgl.Texture | TextTexture, x: float, y: float,
-                       w_scale: float, h_scale: float, rotation: float, anchor: tuple[float, float] = (0.5, 0.5),
-                       color: tuple[float, float, float, float] = (1, 1, 1, 1), texture_size: tuple[int, int] | None = None):
+    def render_texture(
+        self,
+        screen_size: tuple[int, int],
+        texture: mgl.Texture | TextTexture,
+        x: float,
+        y: float,
+        w_scale: float,
+        h_scale: float,
+        rotation: float,
+        anchor: tuple[float, float] = (0.5, 0.5),
+        color: tuple[float, float, float, float] = (1, 1, 1, 1),
+        texture_size: tuple[int, int] | None = None,
+    ):
         if not self._texture_shader:
             return
 
@@ -112,7 +139,8 @@ class Renderer:
 
         self._texture_shader.set_uniform("u_screenSize", screen_size)
         self._texture_shader.set_uniform(
-            "u_textureSize", texture_size or (texture.width, texture.height))
+            "u_textureSize", texture_size or (texture.width, texture.height)
+        )
         self._texture_shader.set_uniform("u_position", (x_pos, y_pos))
         self._texture_shader.set_uniform("u_scale", (w_scale, h_scale))
         self._texture_shader.set_uniform("u_rotation", rotation)

@@ -12,7 +12,15 @@ class VSyncType(IntEnum):
 
 
 class Window:
-    def __init__(self, width: int, height: int, title: str, resizable: bool = False, vsync: VSyncType = VSyncType.DISABLE, multisample: int = 4):
+    def __init__(
+        self,
+        width: int,
+        height: int,
+        title: str,
+        resizable: bool = False,
+        vsync: VSyncType = VSyncType.DISABLE,
+        multisample: int = 4,
+    ):
         self._width = width
         self._height = height
         self._title = title
@@ -34,12 +42,11 @@ class Window:
 
     def _set_mode(self):
         logger.debug(
-            f"Setting display mode: {self._width}x{self._height}, flags={self._get_flags()}, vsync={self._vsync.name}")
+            f"Setting display mode: {self._width}x{self._height}, flags={self._get_flags()}, vsync={self._vsync.name}"
+        )
 
         pygame.display.set_mode(
-            size=(self._width, self._height),
-            flags=self._get_flags(),
-            vsync=self._vsync
+            size=(self._width, self._height), flags=self._get_flags(), vsync=self._vsync
         )
 
     def _set_caption(self):
@@ -54,7 +61,8 @@ class Window:
 
             pygame.display.gl_set_attribute(pygame.GL_MULTISAMPLEBUFFERS, 1)
             pygame.display.gl_set_attribute(
-                pygame.GL_MULTISAMPLESAMPLES, self._multisample)
+                pygame.GL_MULTISAMPLESAMPLES, self._multisample
+            )
 
         self._set_mode()
         self._set_caption()
@@ -62,13 +70,15 @@ class Window:
         self._is_created = True
 
         logger.info(
-            f"Window created: size={self.size}, title='{self._title}', resizable={self._resizable}, vsync={self._vsync.name}")
+            f"Window created: size={self.size}, title='{self._title}', resizable={self._resizable}, vsync={self._vsync.name}"
+        )
 
     def handle_events(self, events: list[pygame.Event]):
         for event in events:
             if event.type == pygame.WINDOWRESIZED:
                 logger.debug(
-                    f"Window resized: {self._width}x{self._height} -> {event.x}x{event.y}")
+                    f"Window resized: {self._width}x{self._height} -> {event.x}x{event.y}"
+                )
 
                 self._width = event.x
                 self._height = event.y

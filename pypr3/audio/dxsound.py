@@ -18,7 +18,6 @@ import win32event as w32e
 import numpy as np
 from pywintypes import WAVEFORMATEX
 
-
 CACHE_BUFFER_MAXSIZE = 32
 PRE_CACHE_SIZE = CACHE_BUFFER_MAXSIZE
 RING_BUFFER = True
@@ -30,9 +29,12 @@ dxs.SetCooperativeLevel(None, ds.DSSCL_NORMAL)
 def _decode_audio_with_ffmpeg(data: bytes) -> tuple[np.ndarray, int, int]:
     cmd = [
         "ffmpeg",
-        "-i", "pipe:0",
-        "-f", "wav",
-        "-acodec", "pcm_s16le",
+        "-i",
+        "pipe:0",
+        "-f",
+        "wav",
+        "-acodec",
+        "pcm_s16le",
         "pipe:1",
     ]
 
@@ -85,9 +87,9 @@ def _loadDirectSound(data: bytes):
     if len(bufdata) > ds.DSBSIZE_MAX:
         warnings.warn(
             f"Sound buffer size is too large ({len(bufdata)} > {ds.DSBSIZE_MAX}), truncated.",
-            RuntimeWarning
+            RuntimeWarning,
         )
-        bufdata = bufdata[:ds.DSBSIZE_MAX]
+        bufdata = bufdata[: ds.DSBSIZE_MAX]
 
     sdesc.dwBufferBytes = len(bufdata)
 
@@ -99,12 +101,14 @@ class DirectSound:
         if isinstance(data, str):
             data = open(data, "rb").read()
 
-        (
-            self._bufdata,
-            self._sdesc
-        ) = _loadDirectSound(data)
+        self._bufdata, self._sdesc = _loadDirectSound(data)
 
-        self._sdesc.dwFlags = ds.DSBCAPS_CTRLVOLUME | ds.DSBCAPS_CTRLPOSITIONNOTIFY | ds.DSBCAPS_GLOBALFOCUS | ds.DSBCAPS_GETCURRENTPOSITION2
+        self._sdesc.dwFlags = (
+            ds.DSBCAPS_CTRLVOLUME
+            | ds.DSBCAPS_CTRLPOSITIONNOTIFY
+            | ds.DSBCAPS_GLOBALFOCUS
+            | ds.DSBCAPS_GETCURRENTPOSITION2
+        )
 
         self._enable_cache = enable_cache
         self._volume = 0  # -10000 ~ 0
@@ -116,8 +120,9 @@ class DirectSound:
     def _create(self):
         event = w32e.CreateEvent(None, 0, 0, None)
         buffer = dxs.CreateSoundBuffer(self._sdesc, None)
-        buffer.QueryInterface(
-            ds.IID_IDirectSoundNotify).SetNotificationPositions((-1, event))
+        buffer.QueryInterface(ds.IID_IDirectSoundNotify).SetNotificationPositions(
+            (-1, event)
+        )
         buffer.Update(0, self._bufdata)
         buffer.SetVolume(self._volume)
         return event, buffer

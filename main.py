@@ -15,7 +15,6 @@ from pypr3.core import Window, ResourceManager
 from pypr3.player import Player
 from pypr3.renderer import Renderer
 
-
 LOG_FILE = "app.log"
 
 
@@ -49,20 +48,20 @@ def main() -> None:
     player.init_assets()
 
     audio_types = " ".join(
-        [f"*{k}" for k, v in mimetypes.types_map.items() if v.startswith("audio/")])
+        [f"*{k}" for k, v in mimetypes.types_map.items() if v.startswith("audio/")]
+    )
     image_types = " ".join(
-        [f"*{k}" for k, v in mimetypes.types_map.items() if v.startswith("image/")])
+        [f"*{k}" for k, v in mimetypes.types_map.items() if v.startswith("image/")]
+    )
 
-    chart_path = Path(askopenfilename(
-        filetypes=(("Chart", "*.json *.zip *.pez"),)))
+    chart_path = Path(askopenfilename(filetypes=(("Chart", "*.json *.zip *.pez"),)))
 
     if chart_path.suffix in (".zip", ".pez"):
         player.load_pez(chart_path)
     else:
         player.load_chart(chart_path)
         player.load_music(askopenfilename(filetypes=(("Audio", audio_types),)))
-        player.load_illustration(askopenfilename(
-            filetypes=(("Image", image_types),)))
+        player.load_illustration(askopenfilename(filetypes=(("Image", image_types),)))
 
     frame_count = 0
     fps_timer = time.time()

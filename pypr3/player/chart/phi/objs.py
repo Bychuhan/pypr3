@@ -11,7 +11,6 @@ from pypr3.player.chart.phi.model import *
 from pypr3.renderer import Renderer, TextureRegistry
 from pypr3.utils import rotate_translate
 
-
 LINE_WIDTH = 5.76
 LINE_HEIGHT = 0.0075
 
@@ -34,15 +33,22 @@ def convert_event_value(value: float, event_type: "EventType") -> float:
     return value
 
 
-def init_events(events: list[EventModel], bpm: float, event_type: "EventType") -> deque["Event"]:
-    return deque([Event(
-        start_time=convert_time(event.startTime, bpm),
-        end_time=convert_time(event.endTime, bpm),
-        start=convert_event_value(event.start, event_type),
-        end=convert_event_value(event.end, event_type),
-        start2=convert_event_value(event.start2, event_type),
-        end2=convert_event_value(event.end2, event_type),
-    ) for event in sorted(events, key=lambda x: x.startTime)])
+def init_events(
+    events: list[EventModel], bpm: float, event_type: "EventType"
+) -> deque["Event"]:
+    return deque(
+        [
+            Event(
+                start_time=convert_time(event.startTime, bpm),
+                end_time=convert_time(event.endTime, bpm),
+                start=convert_event_value(event.start, event_type),
+                end=convert_event_value(event.end, event_type),
+                start2=convert_event_value(event.start2, event_type),
+                end2=convert_event_value(event.end2, event_type),
+            )
+            for event in sorted(events, key=lambda x: x.startTime)
+        ]
+    )
 
 
 def init_speed_events(events: list[SpeedEventModel], bpm: float) -> deque["Event"]:
@@ -57,12 +63,7 @@ def init_speed_events(events: list[SpeedEventModel], bpm: float) -> deque["Event
         event_fp = value * (end_time - start_time)
 
         result.append(
-            Event(
-                start_time=start_time,
-                end_time=end_time,
-                start=fp,
-                end=fp + event_fp
-            )
+            Event(start_time=start_time, end_time=end_time, start=fp, end=fp + event_fp)
         )
 
         fp += event_fp
@@ -70,9 +71,12 @@ def init_speed_events(events: list[SpeedEventModel], bpm: float) -> deque["Event
     return deque(result)
 
 
-def init_notes(line: "Line", above_notes: list[NoteModel], below_notes: list[NoteModel]) -> tuple[list[list["Note"]], list["Note"]]:
-    all_notes = ([Note(line, note, True) for note in above_notes] +
-                 [Note(line, note, False) for note in below_notes])
+def init_notes(
+    line: "Line", above_notes: list[NoteModel], below_notes: list[NoteModel]
+) -> tuple[list[list["Note"]], list["Note"]]:
+    all_notes = [Note(line, note, True) for note in above_notes] + [
+        Note(line, note, False) for note in below_notes
+    ]
 
     holds: list[Note] = []
 
@@ -87,7 +91,9 @@ def init_notes(line: "Line", above_notes: list[NoteModel], below_notes: list[Not
 
     holds.sort(key=lambda x: x.fp)
 
-    return [sorted(group, key=lambda x: x.fp) for group in (speed_groups.values())], holds
+    return [
+        sorted(group, key=lambda x: x.fp) for group in (speed_groups.values())
+    ], holds
 
 
 @dataclass
@@ -124,15 +130,17 @@ class Line:
     def __init__(self, data: JudgeLineModel) -> None:
         self.bpm = data.bpm
         self.move_events = init_events(
-            data.judgeLineMoveEvents, self.bpm, EventType.MOVE)
+            data.judgeLineMoveEvents, self.bpm, EventType.MOVE
+        )
         self.rotate_events = init_events(
-            data.judgeLineRotateEvents, self.bpm, EventType.ROTATE)
+            data.judgeLineRotateEvents, self.bpm, EventType.ROTATE
+        )
         self.disappear_events = init_events(
-            data.judgeLineDisappearEvents, self.bpm, EventType.DISAPPEAR)
+            data.judgeLineDisappearEvents, self.bpm, EventType.DISAPPEAR
+        )
         self.speed_events = init_speed_events(data.speedEvents, self.bpm)
 
-        self.notes, self.holds = init_notes(
-            self, data.notesAbove, data.notesBelow)
+        self.notes, self.holds = init_notes(self, data.notesAbove, data.notesBelow)
 
         self.x: float = 0
         self.y: float = 0
@@ -142,7 +150,9 @@ class Line:
 
         self.hits: list[Hit] = []
 
-    def _update_events(self, time: float, events: deque[Event], event_type: EventType) -> None:
+    def _update_events(
+        self, time: float, events: deque[Event], event_type: EventType
+    ) -> None:
         while events and events[0].get_is_end(time):
             events.popleft()
 
@@ -165,10 +175,15 @@ class Line:
                 self.holds.remove(note)
 
             if note.should_spawn_hit:
-                self.hits.append(Hit(
-                    x=note.x_pos, start_time=note.hit_time,
-                    line_x=self.x, line_y=self.y, line_r=self.rotation
-                ))
+                self.hits.append(
+                    Hit(
+                        x=note.x_pos,
+                        start_time=note.hit_time,
+                        line_x=self.x,
+                        line_y=self.y,
+                        line_r=self.rotation,
+                    )
+                )
 
             if note.base_fp > NOTE_MAX_VISIBLE_FP:
                 break
@@ -179,10 +194,15 @@ class Line:
                     group.remove(note)
 
                 if note.should_spawn_hit:
-                    self.hits.append(Hit(
-                        x=note.x_pos, start_time=note.hit_time,
-                        line_x=self.x, line_y=self.y, line_r=self.rotation
-                    ))
+                    self.hits.append(
+                        Hit(
+                            x=note.x_pos,
+                            start_time=note.hit_time,
+                            line_x=self.x,
+                            line_y=self.y,
+                            line_r=self.rotation,
+                        )
+                    )
 
                 if note.base_fp * note.base_speed > NOTE_MAX_VISIBLE_FP:
                     break
@@ -195,14 +215,24 @@ class Line:
             if hit.update(time):
                 self.hits.remove(hit)
 
-    def render_holds(self, renderer: Renderer, chart_size: tuple[float, float], screen_size: tuple[int, int]):
+    def render_holds(
+        self,
+        renderer: Renderer,
+        chart_size: tuple[float, float],
+        screen_size: tuple[int, int],
+    ):
         for note in self.holds:
             if note.base_fp > NOTE_MAX_VISIBLE_FP:
                 break
 
             note.render(renderer, chart_size, screen_size)
 
-    def render_notes(self, renderer: Renderer, chart_size: tuple[float, float], screen_size: tuple[int, int]):
+    def render_notes(
+        self,
+        renderer: Renderer,
+        chart_size: tuple[float, float],
+        screen_size: tuple[int, int],
+    ):
         for group in self.notes:
             for note in group:
                 if note.base_fp * note.base_speed > NOTE_MAX_VISIBLE_FP:
@@ -210,7 +240,12 @@ class Line:
 
                 note.render(renderer, chart_size, screen_size)
 
-    def render_hits(self, renderer: Renderer, chart_size: tuple[float, float], screen_size: tuple[int, int]):
+    def render_hits(
+        self,
+        renderer: Renderer,
+        chart_size: tuple[float, float],
+        screen_size: tuple[int, int],
+    ):
         for hit in self.hits.copy():
             hit.render(renderer, chart_size, screen_size)
 
@@ -241,7 +276,12 @@ class Line:
 
         self._update_hits(time)
 
-    def render(self, renderer: Renderer, chart_size: tuple[float, float], screen_size: tuple[int, int]):
+    def render(
+        self,
+        renderer: Renderer,
+        chart_size: tuple[float, float],
+        screen_size: tuple[int, int],
+    ):
         if self.alpha <= 0:
             return
 
@@ -254,7 +294,7 @@ class Line:
             width=LINE_WIDTH * h,
             height=LINE_HEIGHT * h,
             rotation=self.rotation,
-            color=(1, 1, 1, self.alpha)
+            color=(1, 1, 1, self.alpha),
         )
 
 
@@ -263,21 +303,21 @@ class Note(NoteRenderable):
         NoteType.TAP: "hitsound.tap",
         NoteType.DRAG: "hitsound.drag",
         NoteType.HOLD: "hitsound.hold",
-        NoteType.FLICK: "hitsound.flick"
+        NoteType.FLICK: "hitsound.flick",
     }
 
     _NORMAL_TEXTURE_MAP: dict[NoteType, tuple[str, str, str]] = {
         NoteType.TAP: ("note.tap", "none", "none"),
         NoteType.DRAG: ("note.drag", "none", "none"),
         NoteType.HOLD: ("note.hold.head", "note.hold.body", "note.hold.tail"),
-        NoteType.FLICK: ("note.flick", "none", "none")
+        NoteType.FLICK: ("note.flick", "none", "none"),
     }
 
     _HIGHLIGHT_TEXTURE_MAP: dict[NoteType, tuple[str, str, str]] = {
         NoteType.TAP: ("note.tap.hl", "none", "none"),
         NoteType.DRAG: ("note.drag.hl", "none", "none"),
         NoteType.HOLD: ("note.hold.head.hl", "note.hold.body.hl", "note.hold.tail.hl"),
-        NoteType.FLICK: ("note.flick.hl", "none", "none")
+        NoteType.FLICK: ("note.flick.hl", "none", "none"),
     }
 
     def __init__(self, line: Line, data: NoteModel, is_above: bool) -> None:
@@ -364,8 +404,13 @@ class Note(NoteRenderable):
 
         return False
 
-    def render(self, renderer: Renderer, chart_size: tuple[float, float], screen_size: tuple[int, int]) -> None:
-        if (self.base_fp * self.base_speed < NOTE_COVER_FP and not self.is_hited):
+    def render(
+        self,
+        renderer: Renderer,
+        chart_size: tuple[float, float],
+        screen_size: tuple[int, int],
+    ) -> None:
+        if self.base_fp * self.base_speed < NOTE_COVER_FP and not self.is_hited:
             return
         if not self.is_visible:
             return
@@ -377,37 +422,75 @@ class Note(NoteRenderable):
 
         w, h = chart_size
         x, y = rotate_translate(
-            self.line.x * w, self.line.y * h, self.line.rotation,
-            self.x_pos * w, self.current_fp * h
+            self.line.x * w,
+            self.line.y * h,
+            self.line.rotation,
+            self.x_pos * w,
+            self.current_fp * h,
         )
 
         if self.type == NoteType.HOLD:
             self._render_hold(renderer, chart_size, screen_size, x, y)
         else:
-            self._render_texture(renderer, chart_size, screen_size, 0,
-                                 x, y, rotation=self.line.rotation)
+            self._render_texture(
+                renderer, chart_size, screen_size, 0, x, y, rotation=self.line.rotation
+            )
 
-    def _render_hold(self, renderer: Renderer, chart_size: tuple[float, float], screen_size: tuple[int, int], x: float, y: float) -> None:
+    def _render_hold(
+        self,
+        renderer: Renderer,
+        chart_size: tuple[float, float],
+        screen_size: tuple[int, int],
+        x: float,
+        y: float,
+    ) -> None:
         w, h = chart_size
 
         # Head
         if not self.is_hited:
-            if not self._render_texture(renderer, chart_size, screen_size, 0, x, y,
-                                        h_scale=self.hold_direction, rotation=self.line.rotation, anchor=(0.5, 1)):
+            if not self._render_texture(
+                renderer,
+                chart_size,
+                screen_size,
+                0,
+                x,
+                y,
+                h_scale=self.hold_direction,
+                rotation=self.line.rotation,
+                anchor=(0.5, 1),
+            ):
                 return
 
         # Body
         tex_w, _ = self._texture_sizes[1]
-        if not self._render_texture(renderer, chart_size, screen_size, 1, x, y,
-                                    w_scale=1, h_scale=self.length * h, rotation=self.line.rotation,
-                                    anchor=(0.5, 0), size_override=(round(tex_w * w), 1)):
+        if not self._render_texture(
+            renderer,
+            chart_size,
+            screen_size,
+            1,
+            x,
+            y,
+            w_scale=1,
+            h_scale=self.length * h,
+            rotation=self.line.rotation,
+            anchor=(0.5, 0),
+            size_override=(round(tex_w * w), 1),
+        ):
             return
 
         # Tail
-        end_x, end_y = rotate_translate(
-            x, y, self.line.rotation, 0, self.length * h)
-        self._render_texture(renderer, chart_size, screen_size, 2, end_x, end_y,
-                             h_scale=self.hold_direction, rotation=self.line.rotation, anchor=(0.5, 0))
+        end_x, end_y = rotate_translate(x, y, self.line.rotation, 0, self.length * h)
+        self._render_texture(
+            renderer,
+            chart_size,
+            screen_size,
+            2,
+            end_x,
+            end_y,
+            h_scale=self.hold_direction,
+            rotation=self.line.rotation,
+            anchor=(0.5, 0),
+        )
 
 
 class PhiChart(Chart):
@@ -434,13 +517,20 @@ class PhiChart(Chart):
 
                 note.init_textures()
 
-    def update(self, time: float, chart_size: tuple[float, float], screen_size: tuple[int, int]):
+    def update(
+        self, time: float, chart_size: tuple[float, float], screen_size: tuple[int, int]
+    ):
         chart_time = time - self.offset
 
         for line in self.lines:
             line.update(chart_time)
 
-    def render(self, renderer: Renderer, chart_size: tuple[float, float], screen_size: tuple[int, int]):
+    def render(
+        self,
+        renderer: Renderer,
+        chart_size: tuple[float, float],
+        screen_size: tuple[int, int],
+    ):
         w = chart_size[0]
 
         for line in self.lines:
@@ -458,9 +548,7 @@ class PhiChart(Chart):
         for line in self.lines:
             line.render_hits(renderer, chart_size, screen_size)
 
-        hit_renderer.render_particles(
-            screen_size=screen_size
-        )
+        hit_renderer.render_particles(screen_size=screen_size)
 
         texture = TextureRegistry.get("hit_fx")
 
@@ -469,7 +557,7 @@ class PhiChart(Chart):
                 screen_size=screen_size,
                 texture=texture,
                 grid_size=HIT_GRID_SIZE,
-                texture_size=(round(HIT_SIZE * w), round(HIT_SIZE * w))
+                texture_size=(round(HIT_SIZE * w), round(HIT_SIZE * w)),
             )
 
     @classmethod

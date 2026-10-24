@@ -7,7 +7,6 @@ import moderngl as mgl
 
 from pypr3.renderer import Renderer, TextureRegistry
 
-
 NOTE_TEXTURE_WIDTH = 0.123
 
 
@@ -23,10 +22,8 @@ class NoteRenderable(ABC):
         self.is_highlight: bool = False
 
     def init_textures(self) -> None:
-        normal_keys = self._NORMAL_TEXTURE_MAP.get(
-            self.type, ("none",) * 3)
-        highlight_keys = self._HIGHLIGHT_TEXTURE_MAP.get(
-            self.type, ("none",) * 3)
+        normal_keys = self._NORMAL_TEXTURE_MAP.get(self.type, ("none",) * 3)
+        highlight_keys = self._HIGHLIGHT_TEXTURE_MAP.get(self.type, ("none",) * 3)
 
         textures: list[mgl.Texture | None] = []
         texture_sizes: list[tuple[float, float]] = []
@@ -49,19 +46,37 @@ class NoteRenderable(ABC):
         self.textures = textures
         self._texture_sizes = texture_sizes
 
-    def _calc_texture_size(self, tex: mgl.Texture | None, width: float) -> tuple[float, float]:
+    def _calc_texture_size(
+        self, tex: mgl.Texture | None, width: float
+    ) -> tuple[float, float]:
         if tex is None:
             return (1, 1)
         return (width, width / (tex.width / tex.height))
 
     @abstractmethod
-    def render(self, renderer: Renderer, chart_size: tuple[float, float], screen_size: tuple[int, int]) -> None:
+    def render(
+        self,
+        renderer: Renderer,
+        chart_size: tuple[float, float],
+        screen_size: tuple[int, int],
+    ) -> None:
         pass
 
-    def _render_texture(self, renderer: Renderer, chart_size: tuple[float, float], screen_size: tuple[int, int], index: int,
-                        x: float, y: float, w_scale: float = 1.0, h_scale: float = 1.0,
-                        rotation: float = 0.0, anchor: tuple[float, float] = (0.5, 0.5),
-                        color: tuple[float, float, float, float] = (1, 1, 1, 1), size_override: tuple[int, int] | None = None) -> bool:
+    def _render_texture(
+        self,
+        renderer: Renderer,
+        chart_size: tuple[float, float],
+        screen_size: tuple[int, int],
+        index: int,
+        x: float,
+        y: float,
+        w_scale: float = 1.0,
+        h_scale: float = 1.0,
+        rotation: float = 0.0,
+        anchor: tuple[float, float] = (0.5, 0.5),
+        color: tuple[float, float, float, float] = (1, 1, 1, 1),
+        size_override: tuple[int, int] | None = None,
+    ) -> bool:
         texture = self.textures[index]
         if texture is None:
             return False
@@ -83,6 +98,6 @@ class NoteRenderable(ABC):
             rotation=rotation,
             anchor=anchor,
             color=color,
-            texture_size=texture_size
+            texture_size=texture_size,
         )
         return True

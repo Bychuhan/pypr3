@@ -2,7 +2,13 @@ from enum import IntEnum, StrEnum
 from typing import Any
 
 
-from pydantic import BaseModel, ValidationInfo, GetCoreSchemaHandler, AliasChoices, Field
+from pydantic import (
+    BaseModel,
+    ValidationInfo,
+    GetCoreSchemaHandler,
+    AliasChoices,
+    Field,
+)
 from pydantic_core.core_schema import with_info_plain_validator_function
 
 
@@ -92,8 +98,12 @@ class Beat(tuple[int, int, int]):
         return self[0] + self[1] / self[2]
 
     @classmethod
-    def __get_pydantic_core_schema__(cls, source_type: Any, handler: GetCoreSchemaHandler):
-        def create_beat(value: tuple[int, int, int] | Beat, info: ValidationInfo) -> "Beat":
+    def __get_pydantic_core_schema__(
+        cls, source_type: Any, handler: GetCoreSchemaHandler
+    ):
+        def create_beat(
+            value: tuple[int, int, int] | Beat, info: ValidationInfo
+        ) -> "Beat":
             if isinstance(value, Beat):
                 return value
             else:
@@ -101,9 +111,7 @@ class Beat(tuple[int, int, int]):
 
             raise ValueError(f"Cannot create Beat from {value}")
 
-        return with_info_plain_validator_function(
-            create_beat
-        )
+        return with_info_plain_validator_function(create_beat)
 
     def __repr__(self) -> str:
         return f"Beat({self[0]}, {self[1]}, {self[2]})"
@@ -187,7 +195,8 @@ class NoteModel(BaseModel):
     hitsound: str | None = None
     judgeArea: float = 1
     tint: tuple[int, int, int] = Field(
-        (255, 255, 255), validation_alias=AliasChoices("tint", "color"))
+        (255, 255, 255), validation_alias=AliasChoices("tint", "color")
+    )
     tintHitEffects: tuple[int, int, int] = (255, 236, 160)
 
 

@@ -79,7 +79,9 @@ class ResourceManager:
         except FileNotFoundError:
             logger.opt(colors=True).warning(
                 "Shader not found: <yellow>{}</yellow> (name='{}', stage='{}')",
-                path, name, stage
+                path,
+                name,
+                stage,
             )
 
             return None
@@ -91,8 +93,6 @@ class ResourceManager:
             with open(path, "rb") as f:
                 return f.read()
         except FileNotFoundError:
-            logger.opt(colors=True).warning(
-                "Font not found: <yellow>{}</yellow>", path
-            )
+            logger.opt(colors=True).warning("Font not found: <yellow>{}</yellow>", path)
 
             return None

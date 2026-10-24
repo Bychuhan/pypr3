@@ -19,7 +19,7 @@ def in_out_sine(t: float) -> float:
 
 
 def in_quad(t: float) -> float:
-    return t ** 2
+    return t**2
 
 
 def out_quad(t: float) -> float:
@@ -27,11 +27,11 @@ def out_quad(t: float) -> float:
 
 
 def in_out_quad(t: float) -> float:
-    return 2 * (t ** 2) if t < 0.5 else 1 - (-2 * t + 2) ** 2 / 2
+    return 2 * (t**2) if t < 0.5 else 1 - (-2 * t + 2) ** 2 / 2
 
 
 def in_cubic(t: float) -> float:
-    return t ** 3
+    return t**3
 
 
 def out_cubic(t: float) -> float:
@@ -39,11 +39,11 @@ def out_cubic(t: float) -> float:
 
 
 def in_out_cubic(t: float) -> float:
-    return 4 * (t ** 3) if t < 0.5 else 1 - (-2 * t + 2) ** 3 / 2
+    return 4 * (t**3) if t < 0.5 else 1 - (-2 * t + 2) ** 3 / 2
 
 
 def in_quart(t: float) -> float:
-    return t ** 4
+    return t**4
 
 
 def out_quart(t: float) -> float:
@@ -51,11 +51,11 @@ def out_quart(t: float) -> float:
 
 
 def in_out_quart(t: float) -> float:
-    return 8 * (t ** 4) if t < 0.5 else 1 - (-2 * t + 2) ** 4 / 2
+    return 8 * (t**4) if t < 0.5 else 1 - (-2 * t + 2) ** 4 / 2
 
 
 def in_quint(t: float) -> float:
-    return t ** 5
+    return t**5
 
 
 def out_quint(t: float) -> float:
@@ -63,7 +63,7 @@ def out_quint(t: float) -> float:
 
 
 def in_out_quint(t: float) -> float:
-    return 16 * (t ** 5) if t < 0.5 else 1 - (-2 * t + 2) ** 5 / 2
+    return 16 * (t**5) if t < 0.5 else 1 - (-2 * t + 2) ** 5 / 2
 
 
 def in_expo(t: float) -> float:
@@ -75,11 +75,19 @@ def out_expo(t: float) -> float:
 
 
 def in_out_expo(t: float) -> float:
-    return 0 if t == 0 else 1 if t == 1 else 2 ** (20 * t - 10) / 2 if t < 0.5 else (2 - 2 ** (-20 * t + 10)) / 2
+    return (
+        0
+        if t == 0
+        else (
+            1
+            if t == 1
+            else 2 ** (20 * t - 10) / 2 if t < 0.5 else (2 - 2 ** (-20 * t + 10)) / 2
+        )
+    )
 
 
 def in_circ(t: float) -> float:
-    return 1 - (1 - t ** 2) ** 0.5
+    return 1 - (1 - t**2) ** 0.5
 
 
 def out_circ(t: float) -> float:
@@ -87,11 +95,15 @@ def out_circ(t: float) -> float:
 
 
 def in_out_circ(t: float) -> float:
-    return (1 - (1 - (2 * t) ** 2) ** 0.5) / 2 if t < 0.5 else (((1 - (-2 * t + 2) ** 2) ** 0.5) + 1) / 2
+    return (
+        (1 - (1 - (2 * t) ** 2) ** 0.5) / 2
+        if t < 0.5
+        else (((1 - (-2 * t + 2) ** 2) ** 0.5) + 1) / 2
+    )
 
 
 def in_back(t: float) -> float:
-    return 2.70158 * (t ** 3) - 1.70158 * (t ** 2)
+    return 2.70158 * (t**3) - 1.70158 * (t**2)
 
 
 def out_back(t: float) -> float:
@@ -99,31 +111,153 @@ def out_back(t: float) -> float:
 
 
 def in_out_back(t: float) -> float:
-    return ((2 * t) ** 2 * ((2.5949095 + 1) * 2 * t - 2.5949095)) / 2 if t < 0.5 else ((2 * t - 2) ** 2 * ((2.5949095 + 1) * (t * 2 - 2) + 2.5949095) + 2) / 2
+    return (
+        ((2 * t) ** 2 * ((2.5949095 + 1) * 2 * t - 2.5949095)) / 2
+        if t < 0.5
+        else ((2 * t - 2) ** 2 * ((2.5949095 + 1) * (t * 2 - 2) + 2.5949095) + 2) / 2
+    )
 
 
 def in_elastic(t: float) -> float:
-    return 0 if t == 0 else (1 if t == 1 else - 2 ** (10 * t - 10) * math.sin((t * 10 - 10.75) * (2 * math.pi / 3)))
+    return (
+        0
+        if t == 0
+        else (
+            1
+            if t == 1
+            else -(2 ** (10 * t - 10)) * math.sin((t * 10 - 10.75) * (2 * math.pi / 3))
+        )
+    )
 
 
 def out_elastic(t: float) -> float:
-    return 0 if t == 0 else (1 if t == 1 else 2 ** (-10 * t) * math.sin((t * 10 - 0.75) * (2 * math.pi / 3)) + 1)
+    return (
+        0
+        if t == 0
+        else (
+            1
+            if t == 1
+            else 2 ** (-10 * t) * math.sin((t * 10 - 0.75) * (2 * math.pi / 3)) + 1
+        )
+    )
 
 
 def in_out_elastic(t: float) -> float:
-    return 0 if t == 0 else (1 if t == 1 else (-2 ** (20 * t - 10) * math.sin((20 * t - 11.125) * ((2 * math.pi) / 4.5))) / 2 if t < 0.5 else (2 ** (-20 * t + 10) * math.sin((20 * t - 11.125) * ((2 * math.pi) / 4.5))) / 2 + 1)
+    return (
+        0
+        if t == 0
+        else (
+            1
+            if t == 1
+            else (
+                (
+                    -(2 ** (20 * t - 10))
+                    * math.sin((20 * t - 11.125) * ((2 * math.pi) / 4.5))
+                )
+                / 2
+                if t < 0.5
+                else (
+                    2 ** (-20 * t + 10)
+                    * math.sin((20 * t - 11.125) * ((2 * math.pi) / 4.5))
+                )
+                / 2
+                + 1
+            )
+        )
+    )
 
 
 def in_bounce(t: float) -> float:
-    return 1 - (7.5625 * ((1 - t) ** 2) if ((1 - t) < 1 / 2.75) else (7.5625 * ((1 - t) - (1.5 / 2.75)) * ((1 - t) - (1.5 / 2.75)) + 0.75 if ((1 - t) < 2 / 2.75) else (7.5625 * ((1 - t) - (2.25 / 2.75)) * ((1 - t) - (2.25 / 2.75)) + 0.9375 if ((1 - t) < 2.5 / 2.75) else (7.5625 * ((1 - t) - (2.625 / 2.75)) * ((1 - t) - (2.625 / 2.75)) + 0.984375))))
+    return 1 - (
+        7.5625 * ((1 - t) ** 2)
+        if ((1 - t) < 1 / 2.75)
+        else (
+            7.5625 * ((1 - t) - (1.5 / 2.75)) * ((1 - t) - (1.5 / 2.75)) + 0.75
+            if ((1 - t) < 2 / 2.75)
+            else (
+                7.5625 * ((1 - t) - (2.25 / 2.75)) * ((1 - t) - (2.25 / 2.75)) + 0.9375
+                if ((1 - t) < 2.5 / 2.75)
+                else (
+                    7.5625 * ((1 - t) - (2.625 / 2.75)) * ((1 - t) - (2.625 / 2.75))
+                    + 0.984375
+                )
+            )
+        )
+    )
 
 
 def out_bounce(t: float) -> float:
-    return 7.5625 * (t ** 2) if (t < 1 / 2.75) else (7.5625 * (t - (1.5 / 2.75)) * (t - (1.5 / 2.75)) + 0.75 if (t < 2 / 2.75) else (7.5625 * (t - (2.25 / 2.75)) * (t - (2.25 / 2.75)) + 0.9375 if (t < 2.5 / 2.75) else (7.5625 * (t - (2.625 / 2.75)) * (t - (2.625 / 2.75)) + 0.984375)))
+    return (
+        7.5625 * (t**2)
+        if (t < 1 / 2.75)
+        else (
+            7.5625 * (t - (1.5 / 2.75)) * (t - (1.5 / 2.75)) + 0.75
+            if (t < 2 / 2.75)
+            else (
+                7.5625 * (t - (2.25 / 2.75)) * (t - (2.25 / 2.75)) + 0.9375
+                if (t < 2.5 / 2.75)
+                else (7.5625 * (t - (2.625 / 2.75)) * (t - (2.625 / 2.75)) + 0.984375)
+            )
+        )
+    )
 
 
 def in_out_bounce(t: float) -> float:
-    return (1 - (7.5625 * ((1 - 2 * t) ** 2) if ((1 - 2 * t) < 1 / 2.75) else (7.5625 * ((1 - 2 * t) - (1.5 / 2.75)) * ((1 - 2 * t) - (1.5 / 2.75)) + 0.75 if ((1 - 2 * t) < 2 / 2.75) else (7.5625 * ((1 - 2 * t) - (2.25 / 2.75)) * ((1 - 2 * t) - (2.25 / 2.75)) + 0.9375 if ((1 - 2 * t) < 2.5 / 2.75) else (7.5625 * ((1 - 2 * t) - (2.625 / 2.75)) * ((1 - 2 * t) - (2.625 / 2.75)) + 0.984375))))) / 2 if t < 0.5 else (1 + (7.5625 * ((2 * t - 1) ** 2) if ((2 * t - 1) < 1 / 2.75) else (7.5625 * ((2 * t - 1) - (1.5 / 2.75)) * ((2 * t - 1) - (1.5 / 2.75)) + 0.75 if ((2 * t - 1) < 2 / 2.75) else (7.5625 * ((2 * t - 1) - (2.25 / 2.75)) * ((2 * t - 1) - (2.25 / 2.75)) + 0.9375 if ((2 * t - 1) < 2.5 / 2.75) else (7.5625 * ((2 * t - 1) - (2.625 / 2.75)) * ((2 * t - 1) - (2.625 / 2.75)) + 0.984375))))) / 2
+    return (
+        (
+            1
+            - (
+                7.5625 * ((1 - 2 * t) ** 2)
+                if ((1 - 2 * t) < 1 / 2.75)
+                else (
+                    7.5625 * ((1 - 2 * t) - (1.5 / 2.75)) * ((1 - 2 * t) - (1.5 / 2.75))
+                    + 0.75
+                    if ((1 - 2 * t) < 2 / 2.75)
+                    else (
+                        7.5625
+                        * ((1 - 2 * t) - (2.25 / 2.75))
+                        * ((1 - 2 * t) - (2.25 / 2.75))
+                        + 0.9375
+                        if ((1 - 2 * t) < 2.5 / 2.75)
+                        else (
+                            7.5625
+                            * ((1 - 2 * t) - (2.625 / 2.75))
+                            * ((1 - 2 * t) - (2.625 / 2.75))
+                            + 0.984375
+                        )
+                    )
+                )
+            )
+        )
+        / 2
+        if t < 0.5
+        else (
+            1
+            + (
+                7.5625 * ((2 * t - 1) ** 2)
+                if ((2 * t - 1) < 1 / 2.75)
+                else (
+                    7.5625 * ((2 * t - 1) - (1.5 / 2.75)) * ((2 * t - 1) - (1.5 / 2.75))
+                    + 0.75
+                    if ((2 * t - 1) < 2 / 2.75)
+                    else (
+                        7.5625
+                        * ((2 * t - 1) - (2.25 / 2.75))
+                        * ((2 * t - 1) - (2.25 / 2.75))
+                        + 0.9375
+                        if ((2 * t - 1) < 2.5 / 2.75)
+                        else (
+                            7.5625
+                            * ((2 * t - 1) - (2.625 / 2.75))
+                            * ((2 * t - 1) - (2.625 / 2.75))
+                            + 0.984375
+                        )
+                    )
+                )
+            )
+        )
+        / 2
+    )
 
 
 def zero(_: float) -> float:
@@ -134,7 +268,9 @@ def one(_: float) -> float:
     return 1
 
 
-def clamp_ease(ease_func: Callable[[float], float], left: float, right: float) -> Callable[[float], float]:
+def clamp_ease(
+    ease_func: Callable[[float], float], left: float, right: float
+) -> Callable[[float], float]:
     if left == 0 and right == 1:
         return ease_func
 
@@ -144,7 +280,9 @@ def clamp_ease(ease_func: Callable[[float], float], left: float, right: float) -
 
 
 class CubicBezier:
-    def __init__(self, x1: float, y1: float, x2: float, y2: float, resolution: int = 64):
+    def __init__(
+        self, x1: float, y1: float, x2: float, y2: float, resolution: int = 64
+    ):
         self.x1, self.y1 = x1, y1
         self.x2, self.y2 = x2, y2
         self.resolution = resolution
@@ -159,10 +297,10 @@ class CubicBezier:
             self._ys.append(self._bezier_y(t))
 
     def _bezier_x(self, t: float) -> float:
-        return 3 * (1 - t) ** 2 * t * self.x1 + 3 * (1 - t) * t ** 2 * self.x2 + t ** 3
+        return 3 * (1 - t) ** 2 * t * self.x1 + 3 * (1 - t) * t**2 * self.x2 + t**3
 
     def _bezier_y(self, t: float) -> float:
-        return 3 * (1 - t) ** 2 * t * self.y1 + 3 * (1 - t) * t ** 2 * self.y2 + t ** 3
+        return 3 * (1 - t) ** 2 * t * self.y1 + 3 * (1 - t) * t**2 * self.y2 + t**3
 
     def __call__(self, x: float) -> float:
         if x <= 0:

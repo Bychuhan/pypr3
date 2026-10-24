@@ -3,7 +3,6 @@ from .phira import PhiraChartInfo, PhiraChartInfoParser
 from .simphi import SimPhiChartInfo, SimPhiChartInfoParser
 from .core import ChartInfo
 
-
 __all__ = [
     "RPEChartInfo",
     "RPEChartInfoParser",

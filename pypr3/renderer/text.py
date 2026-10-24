@@ -68,7 +68,8 @@ class TextRenderer:
             data = pygame.image.tobytes(empty, "RGBA", False)
             return TextTexture(
                 texture=TextureConverter.from_bytes_with_wh(
-                    self._ctx, "RGBA", (1, 1), data),
+                    self._ctx, "RGBA", (1, 1), data
+                ),
                 font_size=self._font_sizes[font_name],
                 font_height=font.get_height(),
                 text=text,
@@ -79,15 +80,15 @@ class TextRenderer:
         line_surfaces: list[pygame.Surface] = []
         for line in lines:
             if not line:
-                line_surface = pygame.Surface(
-                    (1, font.get_height()), pygame.SRCALPHA)
+                line_surface = pygame.Surface((1, font.get_height()), pygame.SRCALPHA)
             else:
                 line_surface = self._render_line(font, line, antialias)
             line_surfaces.append(line_surface)
 
         total_width = max(s.get_width() for s in line_surfaces)
-        total_height = (font.get_height() * (len(lines) - 1) +
-            (line_surfaces[-1].get_height() if line_surfaces else 0))
+        total_height = font.get_height() * (len(lines) - 1) + (
+            line_surfaces[-1].get_height() if line_surfaces else 0
+        )
 
         result = pygame.Surface((total_width, total_height), pygame.SRCALPHA)
 
@@ -100,7 +101,8 @@ class TextRenderer:
 
         return TextTexture(
             texture=TextureConverter.from_bytes_with_wh(
-                self._ctx, "RGBA", result.get_size(), data),
+                self._ctx, "RGBA", result.get_size(), data
+            ),
             font_size=self._font_sizes[font_name],
             font_height=font.get_height(),
             text=text,

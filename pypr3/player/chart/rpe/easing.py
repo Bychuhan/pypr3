@@ -4,7 +4,6 @@ from typing import Callable
 from pypr3.player.chart.easing import *
 from pypr3.player.chart.rpe.model import EaseType
 
-
 EASE_FUNCTIONS: dict[EaseType, Callable[[float], float]] = {
     EaseType.LINEAR: linear,
     EaseType.OUT_SINE: out_sine,

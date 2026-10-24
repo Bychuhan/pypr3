@@ -1,7 +1,9 @@
 import math
 
 
-def rotate_translate(x: float, y: float, rotation: float, dx: float, dy: float) -> tuple[float, float]:
+def rotate_translate(
+    x: float, y: float, rotation: float, dx: float, dy: float
+) -> tuple[float, float]:
     result_x, result_y = x, y
 
     if dx:

@@ -31,7 +31,7 @@ class ChartInfo(BaseModel):
             name=info.Name,
             level=info.Level,
             composer=info.Composer,
-            charter=info.Charter
+            charter=info.Charter,
         )
 
     @classmethod
@@ -44,7 +44,7 @@ class ChartInfo(BaseModel):
             level=info.level,
             composer=info.composer,
             illustrator=info.illustrator,
-            charter=info.charter
+            charter=info.charter,
         )
 
     @classmethod
@@ -57,7 +57,7 @@ class ChartInfo(BaseModel):
             level=info.Level,
             composer=info.Artist,
             illustrator=info.Illustrator,
-            charter=info.Charter
+            charter=info.Charter,
         )
 
     @classmethod
@@ -88,8 +88,7 @@ class ChartInfo(BaseModel):
                 parser = SimPhiChartInfoParser
 
             case _:
-                raise ValueError(
-                    f"Unsupported file format: {info_path.suffix}")
+                raise ValueError(f"Unsupported file format: {info_path.suffix}")
 
         return parser
 

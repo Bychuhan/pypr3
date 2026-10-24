@@ -30,13 +30,18 @@ class HitRenderer:
                 fragment_shader=fs,
                 vertices=None,
                 vertex_format="2f 2f 2f 4f 1f",
-                attributes=["in_pos", "in_texCoord",
-                            "in_center", "in_color", "in_frameIndex"],
+                attributes=[
+                    "in_pos",
+                    "in_texCoord",
+                    "in_center",
+                    "in_color",
+                    "in_frameIndex",
+                ],
                 indices=None,
                 vbo_reserve=4096 * (2 + 2 + 2 + 4 + 1) * 4,
                 vbo_dynamic=True,
                 ibo_reserve=4096 * 6,
-                ibo_dynamic=True
+                ibo_dynamic=True,
             )
 
         vs = self._resource_manager.get_shader("particle", "vert")
@@ -56,7 +61,7 @@ class HitRenderer:
                 vbo_reserve=4096 * (2 + 2 + 1 + 4) * 4,
                 vbo_dynamic=True,
                 ibo_reserve=4096 * 6,
-                ibo_dynamic=True
+                ibo_dynamic=True,
             )
 
     def clear(self):
@@ -65,36 +70,95 @@ class HitRenderer:
         self._particle_verticles.clear()
         self._particle_indices.clear()
 
-    def add_hit(self, x: float, y: float, color: tuple[float, float, float, float], frame: int):
+    def add_hit(
+        self, x: float, y: float, color: tuple[float, float, float, float], frame: int
+    ):
         start = len(self._hit_verticles) // 44 * 4
 
         vertices: list[float] = [
-            -1.0, -1.0, 0.0, 0.0, x, y, *color, frame,
-            1.0, -1.0, 1.0, 0.0, x, y, *color, frame,
-            1.0, 1.0, 1.0, 1.0, x, y, *color, frame,
-            -1.0, 1.0, 0.0, 1.0, x, y, *color, frame,
+            -1.0,
+            -1.0,
+            0.0,
+            0.0,
+            x,
+            y,
+            *color,
+            frame,
+            1.0,
+            -1.0,
+            1.0,
+            0.0,
+            x,
+            y,
+            *color,
+            frame,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            x,
+            y,
+            *color,
+            frame,
+            -1.0,
+            1.0,
+            0.0,
+            1.0,
+            x,
+            y,
+            *color,
+            frame,
         ]
 
         self._hit_verticles.extend(vertices)
         self._hit_indices.extend(
-            [start, start + 1, start + 2, start, start + 3, start + 2])
+            [start, start + 1, start + 2, start, start + 3, start + 2]
+        )
 
-    def add_particle(self, x: float, y: float, color: tuple[float, float, float, float], size: float):
+    def add_particle(
+        self, x: float, y: float, color: tuple[float, float, float, float], size: float
+    ):
         start = len(self._particle_verticles) // 36 * 4
 
         vertices: list[float] = [
-            -1.0, -1.0, x, y, size, *color,
-            1.0, -1.0, x, y, size, *color,
-            1.0, 1.0, x, y, size, *color,
-            -1.0, 1.0, x, y, size, *color,
+            -1.0,
+            -1.0,
+            x,
+            y,
+            size,
+            *color,
+            1.0,
+            -1.0,
+            x,
+            y,
+            size,
+            *color,
+            1.0,
+            1.0,
+            x,
+            y,
+            size,
+            *color,
+            -1.0,
+            1.0,
+            x,
+            y,
+            size,
+            *color,
         ]
 
         self._particle_verticles.extend(vertices)
         self._particle_indices.extend(
-            [start, start + 1, start + 2, start, start + 3, start + 2])
+            [start, start + 1, start + 2, start, start + 3, start + 2]
+        )
 
-    def render_hits(self, screen_size: tuple[int, int], texture: mgl.Texture, grid_size: tuple[int, int] = (1, 1),
-                    texture_size: tuple[int, int] | None = None):
+    def render_hits(
+        self,
+        screen_size: tuple[int, int],
+        texture: mgl.Texture,
+        grid_size: tuple[int, int] = (1, 1),
+        texture_size: tuple[int, int] | None = None,
+    ):
         if not self._hit_verticles:
             return
 
@@ -106,7 +170,8 @@ class HitRenderer:
 
         self._hit_shader.set_uniform("u_screenSize", screen_size)
         self._hit_shader.set_uniform(
-            "u_hitTextureSize", texture_size or (texture.width, texture.height))
+            "u_hitTextureSize", texture_size or (texture.width, texture.height)
+        )
         self._hit_shader.set_uniform("u_gridSize", grid_size)
 
         self._hit_shader.set_uniform("u_hitTexture", 0)

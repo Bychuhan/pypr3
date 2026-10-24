@@ -92,11 +92,7 @@ class MusicCls:
         bufid = id(self.buffer)
         rvol = self.get_volume()
 
-        while (
-            time.time() - st < t
-            and self.buffer is not None
-            and self.get_busy()
-        ):
+        while time.time() - st < t and self.buffer is not None and self.get_busy():
             if id(self.buffer) != bufid:
                 self.set_volume(rvol)
                 return
@@ -117,7 +113,9 @@ class MusicCls:
         return self._volume
 
     def get_busy(self) -> bool:
-        return self.buffer is not None and (self.buffer.GetStatus() != 0 and not self._paused)
+        return self.buffer is not None and (
+            self.buffer.GetStatus() != 0 and not self._paused
+        )
 
     def set_pos(self, pos: float):
         bufpos = int(pos * self.dxs._sdesc.lpwfxFormat.nAvgBytesPerSec)
@@ -125,10 +123,14 @@ class MusicCls:
         self._pause_pos = bufpos
 
     def get_pos(self) -> float:
-        return (self._getBufferPosition() if not self._paused else self._pause_pos) / self.dxs._sdesc.lpwfxFormat.nAvgBytesPerSec
+        return (
+            self._getBufferPosition() if not self._paused else self._pause_pos
+        ) / self.dxs._sdesc.lpwfxFormat.nAvgBytesPerSec
 
     def get_length(self) -> float:
-        return self.dxs._sdesc.dwBufferBytes / self.dxs._sdesc.lpwfxFormat.nAvgBytesPerSec
+        return (
+            self.dxs._sdesc.dwBufferBytes / self.dxs._sdesc.lpwfxFormat.nAvgBytesPerSec
+        )
 
 
 class mixerCls:

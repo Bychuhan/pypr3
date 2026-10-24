@@ -15,7 +15,6 @@ from pypr3.renderer import Renderer, TextureRegistry
 from pypr3.renderer.text import TextTexture
 from pypr3.audio import SoundRegistry
 
-
 RPE_SCREEN_WIDTH = 1350
 RPE_SCREEN_HEIGHT = 900
 SPEED_HEIGHT = 120 / RPE_SCREEN_HEIGHT
@@ -38,16 +37,14 @@ def init_bpm_list(bpm_list: list[BpmModel]) -> deque["BpmEvent"]:
     sorted_list = sorted(bpm_list, key=lambda x: x.startTime.value)
 
     for index, model in enumerate(sorted_list):
-        start_beat = (model.startTime if index > 0
-                      else Beat(0, 0, 1))
-        end_beat = (sorted_list[index + 1].startTime if index < len(sorted_list) - 1
-                    else Beat(999999, 0, 1))
+        start_beat = model.startTime if index > 0 else Beat(0, 0, 1)
+        end_beat = (
+            sorted_list[index + 1].startTime
+            if index < len(sorted_list) - 1
+            else Beat(999999, 0, 1)
+        )
 
-        result.append(BpmEvent(
-            start_beat=start_beat,
-            end_beat=end_beat,
-            bpm=model.bpm
-        ))
+        result.append(BpmEvent(start_beat=start_beat, end_beat=end_beat, bpm=model.bpm))
 
     return deque(result)
 
@@ -93,14 +90,22 @@ def convert_event_value(value: Any, event_type: "EventType") -> Any:
         return convert_normal_event_value(value, event_type)
 
 
-def get_ease(event: NormalEventModel | ColorEventModel | TextEventModel) -> Callable[[float], float]:
+def get_ease(
+    event: NormalEventModel | ColorEventModel | TextEventModel,
+) -> Callable[[float], float]:
     if event.bezier == 1:
         return CubicBezier(*event.bezierPoints)
     else:
-        return clamp_ease(EASE_FUNCTIONS[event.easingType], event.easingLeft, event.easingRight)
+        return clamp_ease(
+            EASE_FUNCTIONS[event.easingType], event.easingLeft, event.easingRight
+        )
 
 
-def init_events(events: list[NormalEventModel] | list[ColorEventModel] | list[TextEventModel], bpm_list: deque["BpmEvent"], event_type: "EventType"):
+def init_events(
+    events: list[NormalEventModel] | list[ColorEventModel] | list[TextEventModel],
+    bpm_list: deque["BpmEvent"],
+    event_type: "EventType",
+):
     match event_type:
         case EventType.COLOR:
             event_object = ColorEvent
@@ -129,7 +134,9 @@ def init_events(events: list[NormalEventModel] | list[ColorEventModel] | list[Te
     return deque(result)
 
 
-def init_speed_events(events: list[NormalEventModel], bpm_list: deque["BpmEvent"]) -> deque["SpeedEvent"]:
+def init_speed_events(
+    events: list[NormalEventModel], bpm_list: deque["BpmEvent"]
+) -> deque["SpeedEvent"]:
     result: list[SpeedEvent] = []
 
     fp: float = 0  # Floor position
@@ -142,7 +149,7 @@ def init_speed_events(events: list[NormalEventModel], bpm_list: deque["BpmEvent"
                 start=convert_event_value(data.start, EventType.SPEED),
                 end=convert_event_value(data.start, EventType.SPEED),
                 ease_func=EASE_FUNCTIONS[EaseType.LINEAR],
-                fp_offset=fp
+                fp_offset=fp,
             )
 
             result.append(event)
@@ -155,16 +162,20 @@ def init_speed_events(events: list[NormalEventModel], bpm_list: deque["BpmEvent"
             start=convert_event_value(data.start, EventType.SPEED),
             end=convert_event_value(data.end, EventType.SPEED),
             ease_func=clamp_ease(
-                EASE_FUNCTIONS[data.easingType], data.easingLeft, data.easingRight),
-            fp_offset=fp
+                EASE_FUNCTIONS[data.easingType], data.easingLeft, data.easingRight
+            ),
+            fp_offset=fp,
         )
 
         result.append(event)
 
         fp += event.get_event_fp()
 
-        next_beat = (Beat(999999, 0, 1) if index == len(
-            events) - 1 else events[index + 1].startTime)
+        next_beat = (
+            Beat(999999, 0, 1)
+            if index == len(events) - 1
+            else events[index + 1].startTime
+        )
 
         if next_beat.value > data.endTime.value:
             event = SpeedEvent(
@@ -173,7 +184,7 @@ def init_speed_events(events: list[NormalEventModel], bpm_list: deque["BpmEvent"
                 start=convert_event_value(data.end, EventType.SPEED),
                 end=convert_event_value(data.end, EventType.SPEED),
                 ease_func=EASE_FUNCTIONS[EaseType.LINEAR],
-                fp_offset=fp
+                fp_offset=fp,
             )
 
             result.append(event)
@@ -184,7 +195,7 @@ def init_speed_events(events: list[NormalEventModel], bpm_list: deque["BpmEvent"
 
 
 def init_notes(line: "Line", notes: list[NoteModel]) -> list[list["Note"]]:
-    all_notes = ([Note(line, note) for note in notes])
+    all_notes = [Note(line, note) for note in notes]
 
     speed_groups: dict[float, list[Note]] = {}
     for note in all_notes:
@@ -218,8 +229,7 @@ class Event:
         if self.start_time == self.end_time:
             progress = 1.0
         else:
-            progress = ((time - self.start_time) /
-                        (self.end_time - self.start_time))
+            progress = (time - self.start_time) / (self.end_time - self.start_time)
             progress = min(progress, 1.0)
 
         try:
@@ -245,8 +255,7 @@ class ColorEvent(Event):
         if self.start_time == self.end_time:
             progress = 1.0
         else:
-            progress = ((time - self.start_time) /
-                        (self.end_time - self.start_time))
+            progress = (time - self.start_time) / (self.end_time - self.start_time)
             progress = min(progress, 1.0)
 
         try:
@@ -295,11 +304,12 @@ class TextEvent(Event):
 
             self._is_number = True
 
-            self._start_number = extract_leading_number(
-                self.start) or self.end_time
+            self._start_number = extract_leading_number(self.start) or self.end_time
             self._end_number = extract_leading_number(self.end) or 0
 
-            self._is_int = self._start_number.is_integer() and self._end_number.is_integer()
+            self._is_int = (
+                self._start_number.is_integer() and self._end_number.is_integer()
+            )
 
             return
 
@@ -317,7 +327,7 @@ class TextEvent(Event):
 
             return
 
-        change_text = end_text[len(start_text):]
+        change_text = end_text[len(start_text) :]
 
         if len(change_text) <= 1:
             return
@@ -351,8 +361,7 @@ class TextEvent(Event):
             if self.start_time == self.end_time:
                 progress = 1.0
             else:
-                progress = ((time - self.start_time) /
-                            (self.end_time - self.start_time))
+                progress = (time - self.start_time) / (self.end_time - self.start_time)
 
             try:
                 ease_progress = self.ease_func(progress)
@@ -360,8 +369,10 @@ class TextEvent(Event):
                 ease_progress = 0
 
             if self._is_number:
-                number = self._start_number + \
-                    (self._end_number - self._start_number) * ease_progress
+                number = (
+                    self._start_number
+                    + (self._end_number - self._start_number) * ease_progress
+                )
 
                 return str(int(number) if self._is_int else round(number, 3))
             else:
@@ -384,7 +395,7 @@ class SpeedEvent(Event):
     _is_linear: bool = True
 
     def __post_init__(self):
-        self._is_linear = (self.ease_func == EASE_FUNCTIONS[EaseType.LINEAR])
+        self._is_linear = self.ease_func == EASE_FUNCTIONS[EaseType.LINEAR]
 
         if self._is_linear:
             return
@@ -416,8 +427,7 @@ class SpeedEvent(Event):
             if self.start_time == self.end_time:
                 return self.fp_offset
             else:
-                progress = ((time - self.start_time) /
-                            (self.end_time - self.start_time))
+                progress = (time - self.start_time) / (self.end_time - self.start_time)
                 progress = min(progress, 1.0)
 
             top = self.start + (self.end - self.start) * progress
@@ -456,36 +466,70 @@ class SpeedEvent(Event):
 class Line:
     def __init__(self, data: JudgeLineModel, bpm_list: deque[BpmEvent]) -> None:
         self.bpm_factor = data.bpmfactor
-        self.bpm_list = deque([BpmEvent(
-            start_beat=event.start_beat,
-            end_beat=event.end_beat,
-            bpm=event.bpm / self.bpm_factor if self.bpm_factor else 0,
-        ) for event in bpm_list])
+        self.bpm_list = deque(
+            [
+                BpmEvent(
+                    start_beat=event.start_beat,
+                    end_beat=event.end_beat,
+                    bpm=event.bpm / self.bpm_factor if self.bpm_factor else 0,
+                )
+                for event in bpm_list
+            ]
+        )
 
-        self.x_events = [init_events(layer.moveXEvents, self.bpm_list, EventType.MOVEX)
-                         for layer in data.eventLayers if layer and layer.moveXEvents]
-        self.y_events = [init_events(layer.moveYEvents, self.bpm_list, EventType.MOVEY)
-                         for layer in data.eventLayers if layer and layer.moveYEvents]
-        self.rotate_events = [init_events(layer.rotateEvents, self.bpm_list, EventType.ROTATE)
-                              for layer in data.eventLayers if layer and layer.rotateEvents]
-        self.alpha_events = [init_events(layer.alphaEvents, self.bpm_list, EventType.ALPHA)
-                             for layer in data.eventLayers if layer and layer.alphaEvents]
-        self.speed_events = [init_speed_events(layer.speedEvents, self.bpm_list)
-                             for layer in data.eventLayers if layer and layer.speedEvents]
+        self.x_events = [
+            init_events(layer.moveXEvents, self.bpm_list, EventType.MOVEX)
+            for layer in data.eventLayers
+            if layer and layer.moveXEvents
+        ]
+        self.y_events = [
+            init_events(layer.moveYEvents, self.bpm_list, EventType.MOVEY)
+            for layer in data.eventLayers
+            if layer and layer.moveYEvents
+        ]
+        self.rotate_events = [
+            init_events(layer.rotateEvents, self.bpm_list, EventType.ROTATE)
+            for layer in data.eventLayers
+            if layer and layer.rotateEvents
+        ]
+        self.alpha_events = [
+            init_events(layer.alphaEvents, self.bpm_list, EventType.ALPHA)
+            for layer in data.eventLayers
+            if layer and layer.alphaEvents
+        ]
+        self.speed_events = [
+            init_speed_events(layer.speedEvents, self.bpm_list)
+            for layer in data.eventLayers
+            if layer and layer.speedEvents
+        ]
 
-        self.x_scale_events = [init_events(layer, self.bpm_list, EventType.SCALEX)
-                               for layer in [data.extended.scaleXEvents] if layer]
-        self.y_scale_events = [init_events(layer, self.bpm_list, EventType.SCALEY)
-                               for layer in [data.extended.scaleYEvents] if layer]
-        self.color_events = [init_events(layer, self.bpm_list, EventType.COLOR)
-                             for layer in [data.extended.colorEvents] if layer]
-        self.text_events: list[deque[TextEvent]] = [init_events(layer, self.bpm_list, EventType.TEXT)
-                            for layer in [data.extended.textEvents] if layer]
+        self.x_scale_events = [
+            init_events(layer, self.bpm_list, EventType.SCALEX)
+            for layer in [data.extended.scaleXEvents]
+            if layer
+        ]
+        self.y_scale_events = [
+            init_events(layer, self.bpm_list, EventType.SCALEY)
+            for layer in [data.extended.scaleYEvents]
+            if layer
+        ]
+        self.color_events = [
+            init_events(layer, self.bpm_list, EventType.COLOR)
+            for layer in [data.extended.colorEvents]
+            if layer
+        ]
+        self.text_events: list[deque[TextEvent]] = [
+            init_events(layer, self.bpm_list, EventType.TEXT)
+            for layer in [data.extended.textEvents]
+            if layer
+        ]
 
         self.notes = init_notes(
-            self, [note for note in data.notes if note.type != NoteType.HOLD])
+            self, [note for note in data.notes if note.type != NoteType.HOLD]
+        )
         self.holds = init_notes(
-            self, [note for note in data.notes if note.type == NoteType.HOLD])
+            self, [note for note in data.notes if note.type == NoteType.HOLD]
+        )
         self.is_cover = data.isCover == 1
 
         self.x: float = 0
@@ -509,7 +553,9 @@ class Line:
 
         self.texture_file = data.Texture
         self.has_texture = self.texture_file != "line.png"
-        self.texture_name = f"line.custom.{self.texture_file}" if self.has_texture else "none"
+        self.texture_name = (
+            f"line.custom.{self.texture_file}" if self.has_texture else "none"
+        )
 
         self.anchor = data.anchor
         self.z_order = data.zOrder
@@ -524,11 +570,27 @@ class Line:
         if self.father_index != -1:
             self.father_line = lines[self.father_index]
 
-    def _update_events(self, time: float, event_layers: list[deque[Event]] | list[deque[ColorEvent]] | list[deque[SpeedEvent]] | list[deque[TextEvent]], default_value: Any = 0) -> Any:
+    def _update_events(
+        self,
+        time: float,
+        event_layers: (
+            list[deque[Event]]
+            | list[deque[ColorEvent]]
+            | list[deque[SpeedEvent]]
+            | list[deque[TextEvent]]
+        ),
+        default_value: Any = 0,
+    ) -> Any:
         value = default_value
 
         for events in event_layers:
-            while len(events) >= 2 and time >= events[1].start_time and (time >= events[0].end_time or not isinstance(events[0], SpeedEvent)):
+            while (
+                len(events) >= 2
+                and time >= events[1].start_time
+                and (
+                    time >= events[0].end_time or not isinstance(events[0], SpeedEvent)
+                )
+            ):
                 events.popleft()
 
             if events:
@@ -555,11 +617,17 @@ class Line:
                     group.remove(note)
 
                 if note.should_spawn_hit:
-                    self.hits.append(Hit(
-                        x=note.x_pos, y=note.hit_y, start_time=note.hit_time,
-                        line_x=self.x, line_y=self.y, line_r=self.rotation,
-                        color=note.hit_color
-                    ))
+                    self.hits.append(
+                        Hit(
+                            x=note.x_pos,
+                            y=note.hit_y,
+                            start_time=note.hit_time,
+                            line_x=self.x,
+                            line_y=self.y,
+                            line_r=self.rotation,
+                            color=note.hit_color,
+                        )
+                    )
 
                 if note.base_fp * note.base_speed > 2:  # TODO
                     break
@@ -573,11 +641,17 @@ class Line:
                     group.remove(note)
 
                 if note.should_spawn_hit:
-                    self.hits.append(Hit(
-                        x=note.x_pos, y=note.hit_y, start_time=note.hit_time,
-                        line_x=self.x, line_y=self.y, line_r=self.rotation,
-                        color=note.hit_color
-                    ))
+                    self.hits.append(
+                        Hit(
+                            x=note.x_pos,
+                            y=note.hit_y,
+                            start_time=note.hit_time,
+                            line_x=self.x,
+                            line_y=self.y,
+                            line_r=self.rotation,
+                            color=note.hit_color,
+                        )
+                    )
 
                 if note.base_fp * note.base_speed > 2:  # TODO
                     break
@@ -590,7 +664,12 @@ class Line:
             if hit.update(time):
                 self.hits.remove(hit)
 
-    def render_holds(self, renderer: Renderer, chart_size: tuple[float, float], screen_size: tuple[int, int]):
+    def render_holds(
+        self,
+        renderer: Renderer,
+        chart_size: tuple[float, float],
+        screen_size: tuple[int, int],
+    ):
         if self.alpha < 0:
             return
 
@@ -601,7 +680,12 @@ class Line:
 
                 note.render(renderer, chart_size, screen_size)
 
-    def render_notes(self, renderer: Renderer, chart_size: tuple[float, float], screen_size: tuple[int, int]):
+    def render_notes(
+        self,
+        renderer: Renderer,
+        chart_size: tuple[float, float],
+        screen_size: tuple[int, int],
+    ):
         if self.alpha < 0:
             return
 
@@ -612,7 +696,12 @@ class Line:
 
                 note.render(renderer, chart_size, screen_size)
 
-    def render_hits(self, renderer: Renderer, chart_size: tuple[float, float], screen_size: tuple[int, int]):
+    def render_hits(
+        self,
+        renderer: Renderer,
+        chart_size: tuple[float, float],
+        screen_size: tuple[int, int],
+    ):
         for hit in self.hits.copy():
             hit.render(renderer, chart_size, screen_size)
 
@@ -640,7 +729,9 @@ class Line:
 
         return result
 
-    def update(self, time: float, chart_size: tuple[float, float], screen_size: tuple[int, int]):
+    def update(
+        self, time: float, chart_size: tuple[float, float], screen_size: tuple[int, int]
+    ):
         if self.is_updated:
             return
 
@@ -657,8 +748,11 @@ class Line:
             w, h = chart_size
 
             self.x, self.y = rotate_translate(
-                self.father_line.x * w, self.father_line.y * h, self.father_line.rotation,
-                self.x * w, self.y * h
+                self.father_line.x * w,
+                self.father_line.y * h,
+                self.father_line.rotation,
+                self.x * w,
+                self.y * h,
             )
             self.x /= w
             self.y /= h
@@ -676,8 +770,7 @@ class Line:
         if self.y_scale_events:
             self.y_scale = self._update_events(time, self.y_scale_events)
         if self.color_events:
-            self.color = self._update_events(
-                time, self.color_events, (0, 0, 0))
+            self.color = self._update_events(time, self.color_events, (0, 0, 0))
         if self.text_events:
             self.text = self._update_events(time, self.text_events, "")
             self.font_name = self.text_events[0][0].font_name
@@ -688,14 +781,21 @@ class Line:
 
         self.is_updated = True
 
-    def render(self, renderer: Renderer, chart_size: tuple[float, float], screen_size: tuple[int, int]):
+    def render(
+        self,
+        renderer: Renderer,
+        chart_size: tuple[float, float],
+        screen_size: tuple[int, int],
+    ):
         if self.alpha <= 0:
             return
 
         w, h = chart_size
 
         if self.is_text and not self.text is None:
-            need_rerender = self.text_texture is None or self.text != self.text_texture.text
+            need_rerender = (
+                self.text_texture is None or self.text != self.text_texture.text
+            )
             if need_rerender:
                 if not self.text_texture is None:
                     self.text_texture.texture.release()
@@ -711,7 +811,10 @@ class Line:
 
             if self.text_texture and self.text:
                 text_scale = (
-                    (RPE_FONT_SIZE / self.text_texture.font_size) * h / RPE_SCREEN_HEIGHT)
+                    (RPE_FONT_SIZE / self.text_texture.font_size)
+                    * h
+                    / RPE_SCREEN_HEIGHT
+                )
 
                 renderer.render_texture(
                     screen_size=screen_size,
@@ -722,7 +825,7 @@ class Line:
                     h_scale=text_scale * self.y_scale,
                     rotation=self.rotation,
                     anchor=self.anchor,
-                    color=(*self.color, self.alpha)
+                    color=(*self.color, self.alpha),
                 )
 
             return
@@ -744,7 +847,7 @@ class Line:
                     h_scale=texture_scale * self.y_scale,
                     rotation=self.rotation,
                     anchor=self.anchor,
-                    color=(*self.color, self.alpha)
+                    color=(*self.color, self.alpha),
                 )
 
         else:
@@ -756,7 +859,7 @@ class Line:
                 height=LINE_HEIGHT * h * self.y_scale,
                 rotation=self.rotation,
                 anchor=self.anchor,
-                color=(*self.color, self.alpha)
+                color=(*self.color, self.alpha),
             )
 
 
@@ -765,21 +868,21 @@ class Note(NoteRenderable):
         NoteType.TAP: "hitsound.tap",
         NoteType.DRAG: "hitsound.drag",
         NoteType.HOLD: "hitsound.hold",
-        NoteType.FLICK: "hitsound.flick"
+        NoteType.FLICK: "hitsound.flick",
     }
 
     _NORMAL_TEXTURE_MAP: dict[NoteType, tuple[str, str, str]] = {
         NoteType.TAP: ("note.tap", "none", "none"),
         NoteType.DRAG: ("note.drag", "none", "none"),
         NoteType.HOLD: ("note.hold.head", "note.hold.body", "note.hold.tail"),
-        NoteType.FLICK: ("note.flick", "none", "none")
+        NoteType.FLICK: ("note.flick", "none", "none"),
     }
 
     _HIGHLIGHT_TEXTURE_MAP: dict[NoteType, tuple[str, str, str]] = {
         NoteType.TAP: ("note.tap.hl", "none", "none"),
         NoteType.DRAG: ("note.drag.hl", "none", "none"),
         NoteType.HOLD: ("note.hold.head.hl", "note.hold.body.hl", "note.hold.tail.hl"),
-        NoteType.FLICK: ("note.flick.hl", "none", "none")
+        NoteType.FLICK: ("note.flick.hl", "none", "none"),
     }
 
     def __init__(self, line: Line, data: NoteModel) -> None:
@@ -838,8 +941,11 @@ class Note(NoteRenderable):
 
         self.has_custom_hitsound = not data.hitsound is None
         self.hitsound_file = data.hitsound if not data.hitsound is None else "none"
-        self.hitsound_name = (f"hitsound.custom.{self.hitsound_file}" if self.has_custom_hitsound else
-                              self._HITSOUND_MAP.get(self.type, "none"))
+        self.hitsound_name = (
+            f"hitsound.custom.{self.hitsound_file}"
+            if self.has_custom_hitsound
+            else self._HITSOUND_MAP.get(self.type, "none")
+        )
 
     def update(self, time: float) -> bool:
         self.should_spawn_hit = False
@@ -884,10 +990,14 @@ class Note(NoteRenderable):
 
         return False
 
-    def render(self, renderer: Renderer, chart_size: tuple[float, float], screen_size: tuple[int, int]) -> None:
-        cover_fp = (self.base_end_fp if self.type == NoteType.HOLD
-                    else self.base_fp)
-        if (self.line.is_cover and cover_fp < NOTE_COVER_FP and not self.is_hited):
+    def render(
+        self,
+        renderer: Renderer,
+        chart_size: tuple[float, float],
+        screen_size: tuple[int, int],
+    ) -> None:
+        cover_fp = self.base_end_fp if self.type == NoteType.HOLD else self.base_fp
+        if self.line.is_cover and cover_fp < NOTE_COVER_FP and not self.is_hited:
             return
         if self.base_fp * self.base_speed > 2:  # TODO
             return
@@ -899,38 +1009,88 @@ class Note(NoteRenderable):
 
         w, h = chart_size
         x, y = rotate_translate(
-            self.line.x * w, self.line.y * h, self.line.rotation,
-            self.x_pos * w, self.current_fp * h
+            self.line.x * w,
+            self.line.y * h,
+            self.line.rotation,
+            self.x_pos * w,
+            self.current_fp * h,
         )
 
         if self.type == NoteType.HOLD:
             self._render_hold(renderer, chart_size, screen_size, x, y)
         else:
-            self._render_texture(renderer, chart_size, screen_size, 0, x, y,
-                                 w_scale=self.width, color=self.color, rotation=self.line.rotation)
+            self._render_texture(
+                renderer,
+                chart_size,
+                screen_size,
+                0,
+                x,
+                y,
+                w_scale=self.width,
+                color=self.color,
+                rotation=self.line.rotation,
+            )
 
-    def _render_hold(self, renderer: Renderer, chart_size: tuple[float, float], screen_size: tuple[int, int], x: float, y: float) -> None:
+    def _render_hold(
+        self,
+        renderer: Renderer,
+        chart_size: tuple[float, float],
+        screen_size: tuple[int, int],
+        x: float,
+        y: float,
+    ) -> None:
         w, h = chart_size
 
         # Head
         if not self.is_hited:
-            if not self._render_texture(renderer, chart_size, screen_size, 0, x, y, w_scale=self.width,
-                                        h_scale=self.direction, rotation=self.line.rotation,
-                                        color=self.color, anchor=(0.5, 1)):
+            if not self._render_texture(
+                renderer,
+                chart_size,
+                screen_size,
+                0,
+                x,
+                y,
+                w_scale=self.width,
+                h_scale=self.direction,
+                rotation=self.line.rotation,
+                color=self.color,
+                anchor=(0.5, 1),
+            ):
                 return
 
         # Body
         tex_w, _ = self._texture_sizes[1]
-        if not self._render_texture(renderer, chart_size, screen_size, 1, x, y,
-                                    w_scale=self.width, h_scale=self.length * h, rotation=self.line.rotation,
-                                    color=self.color, anchor=(0.5, 0), size_override=(round(tex_w * w), 1)):
+        if not self._render_texture(
+            renderer,
+            chart_size,
+            screen_size,
+            1,
+            x,
+            y,
+            w_scale=self.width,
+            h_scale=self.length * h,
+            rotation=self.line.rotation,
+            color=self.color,
+            anchor=(0.5, 0),
+            size_override=(round(tex_w * w), 1),
+        ):
             return
 
         # Tail
-        end_x, end_y = rotate_translate(
-            x, y, self.line.rotation, 0, self.length * h)
-        self._render_texture(renderer, chart_size, screen_size, 2, end_x, end_y, w_scale=self.width,
-                             color=self.color, h_scale=self.direction, rotation=self.line.rotation, anchor=(0.5, 0))
+        end_x, end_y = rotate_translate(x, y, self.line.rotation, 0, self.length * h)
+        self._render_texture(
+            renderer,
+            chart_size,
+            screen_size,
+            2,
+            end_x,
+            end_y,
+            w_scale=self.width,
+            color=self.color,
+            h_scale=self.direction,
+            rotation=self.line.rotation,
+            anchor=(0.5, 0),
+        )
 
 
 class RpeChart(Chart):
@@ -940,13 +1100,16 @@ class RpeChart(Chart):
         self.offset = self.meta.offset / 1000
         self.bpm_list = init_bpm_list(data.BPMList)
 
-        self.lines = [Line(line_model, self.bpm_list)
-                      for line_model in data.judgeLineList]
+        self.lines = [
+            Line(line_model, self.bpm_list) for line_model in data.judgeLineList
+        ]
 
         self.back_lines: list[Line] = [
-            line for line in self.lines if line.z_order < NOTE_Z_ORDER]
+            line for line in self.lines if line.z_order < NOTE_Z_ORDER
+        ]
         self.front_lines: list[Line] = [
-            line for line in self.lines if line.z_order >= NOTE_Z_ORDER]
+            line for line in self.lines if line.z_order >= NOTE_Z_ORDER
+        ]
 
         self.back_lines.sort(key=lambda x: x.z_order)
         self.front_lines.sort(key=lambda x: x.z_order)
@@ -974,7 +1137,9 @@ class RpeChart(Chart):
 
                 note.init_textures()
 
-    def update(self, time: float, chart_size: tuple[float, float], screen_size: tuple[int, int]):
+    def update(
+        self, time: float, chart_size: tuple[float, float], screen_size: tuple[int, int]
+    ):
         chart_time = time - self.offset
 
         for line in self.lines:
@@ -983,7 +1148,12 @@ class RpeChart(Chart):
         for line in self.lines:
             line.update(chart_time, chart_size, screen_size)
 
-    def render(self, renderer: Renderer, chart_size: tuple[float, float], screen_size: tuple[int, int]):
+    def render(
+        self,
+        renderer: Renderer,
+        chart_size: tuple[float, float],
+        screen_size: tuple[int, int],
+    ):
         w = chart_size[0]
 
         for line in self.back_lines:
@@ -1001,9 +1171,7 @@ class RpeChart(Chart):
         for line in self.lines:
             line.render_hits(renderer, chart_size, screen_size)
 
-        hit_renderer.render_particles(
-            screen_size=screen_size
-        )
+        hit_renderer.render_particles(screen_size=screen_size)
 
         texture = TextureRegistry.get("hit_fx")
 
@@ -1012,7 +1180,7 @@ class RpeChart(Chart):
                 screen_size=screen_size,
                 texture=texture,
                 grid_size=HIT_GRID_SIZE,
-                texture_size=(round(HIT_SIZE * w), round(HIT_SIZE * w))
+                texture_size=(round(HIT_SIZE * w), round(HIT_SIZE * w)),
             )
 
         for line in self.front_lines:
@@ -1029,9 +1197,7 @@ class RpeChart(Chart):
         textures: list[tuple[str, str]] = []
         for line in self.lines:
             if line.has_texture:
-                textures.append(
-                    (line.texture_name, line.texture_file)
-                )
+                textures.append((line.texture_name, line.texture_file))
 
         return list(dict.fromkeys(textures))
 
@@ -1041,9 +1207,7 @@ class RpeChart(Chart):
             for group in line.notes + line.holds:
                 for note in group:
                     if note.has_custom_hitsound:
-                        sounds.append(
-                            (note.hitsound_name, note.hitsound_file)
-                        )
+                        sounds.append((note.hitsound_name, note.hitsound_file))
 
         return list(dict.fromkeys(sounds))
 
@@ -1053,8 +1217,6 @@ class RpeChart(Chart):
             for layer in line.text_events:
                 for event in layer:
                     if event.font_name != DEFAULT_FONT_NAME:
-                        fonts.append(
-                            (event.font_name, event.font_file)
-                        )
+                        fonts.append((event.font_name, event.font_file))
 
         return list(dict.fromkeys(fonts))
