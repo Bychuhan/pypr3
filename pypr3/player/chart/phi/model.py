@@ -121,7 +121,7 @@ class BlockAreaModel(BaseModel):
     isSubtract: bool = False
     rotateEvents: list[BlockRotateEventModel] = []
     moveEvents: list[BlockMoveEventModel] = []
-    scaleEvents: list[BlockMoveEventModel] = []
+    scaleEvents: list[BlockScaleEventModel] = []
 
 
 class PhiChartModel(BaseModel):
