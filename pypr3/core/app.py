@@ -105,7 +105,7 @@ class App:
 
             nowt = time.time() - st
             self.player.update(nowt, screen_size)
-            self.player.render(screen_size)
+            self.player.render(nowt, screen_size)
 
             pygame.display.flip()
 

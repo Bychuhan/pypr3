@@ -331,7 +331,7 @@ class Player:
 
             self.chart.update(time, chart_size, screen_size)
 
-    def render(self, screen_size: tuple[int, int]):
+    def render(self, time: float, screen_size: tuple[int, int]):
         w, h = screen_size
 
         chart_size, scissor = self._get_chart_size(screen_size)
@@ -390,5 +390,5 @@ class Player:
 
         if self.chart:
             self._renderer.ctx.scissor = scissor
-            self.chart.render(self._renderer, chart_size, screen_size)
+            self.chart.render(time, self._renderer, chart_size, screen_size)
             self._renderer.ctx.scissor = None
