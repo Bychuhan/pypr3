@@ -6,6 +6,7 @@ from pypr3.core import ResourceManager
 from pypr3.renderer import Shader
 from pypr3.renderer.hit import HitRenderer
 from pypr3.renderer.text import TextRenderer, TextTexture
+from pypr3.renderer.block import BlockRenderer
 from pypr3.utils import rotate_translate
 
 DEFAULT_BLEND_FUNC = (
@@ -34,6 +35,7 @@ class Renderer:
 
         self.hit_renderer = HitRenderer(self.ctx, self._resource_manager)
         self.text_renderer = TextRenderer(self.ctx)
+        self.block_renderer = BlockRenderer(self, self._resource_manager)
 
         if not screen_size is None:
             self.ctx.viewport = (0, 0, screen_size[0], screen_size[1])

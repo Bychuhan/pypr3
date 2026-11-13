@@ -335,6 +335,15 @@ wheels = [
 ]
 
 [[package]]
+name = "pyopengl"
+version = "3.1.10"
+source = { registry = "https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple" }
+sdist = { url = "https://mirrors.tuna.tsinghua.edu.cn/pypi/web/packages/6f/16/912b7225d56284859cd9a672827f18be43f8012f8b7b932bc4bd959a298e/pyopengl-3.1.10.tar.gz", hash = "sha256:c4a02d6866b54eb119c8e9b3fb04fa835a95ab802dd96607ab4cdb0012df8335", size = 1915580, upload-time = "2025-08-18T02:33:01.76Z" }
+wheels = [
+    { url = "https://mirrors.tuna.tsinghua.edu.cn/pypi/web/packages/de/e4/1ba6f44e491c4eece978685230dde56b14d51a0365bc1b774ddaa94d14cd/pyopengl-3.1.10-py3-none-any.whl", hash = "sha256:794a943daced39300879e4e47bd94525280685f42dbb5a998d336cfff151d74f", size = 3194996, upload-time = "2025-08-18T02:32:59.902Z" },
+]
+
+[[package]]
 name = "pypr3"
 version = "0.1.0"
 source = { virtual = "." }
@@ -345,6 +354,7 @@ dependencies = [
     { name = "pillow" },
     { name = "pydantic" },
     { name = "pygame-ce" },
+    { name = "pyopengl" },
     { name = "pywin32" },
     { name = "pyyaml" },
 ]
@@ -363,6 +373,7 @@ requires-dist = [
     { name = "pillow", specifier = ">=12.3.0" },
     { name = "pydantic", specifier = ">=2.14.1" },
     { name = "pygame-ce", specifier = ">=2.5.8" },
+    { name = "pyopengl", specifier = ">=3.1.10" },
     { name = "pywin32", specifier = ">=312" },
     { name = "pyyaml", specifier = ">=6.0.3" },
 ]
