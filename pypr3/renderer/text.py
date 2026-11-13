@@ -133,3 +133,9 @@ class TextRenderer:
             x += s.get_width()
 
         return result
+
+    def get_font_size(self, font_name: str) -> int:
+        if font_name not in self._fonts:
+            raise KeyError(f"Font '{font_name}' not found")
+
+        return self._font_sizes[font_name]
