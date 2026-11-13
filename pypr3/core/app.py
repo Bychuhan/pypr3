@@ -97,6 +97,7 @@ class App:
                 break
 
             self.window.handle_events(events)
+            self.renderer.handle_events(events)
 
             screen_size = self.window.size
 

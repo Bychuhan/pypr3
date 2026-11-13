@@ -156,6 +156,11 @@ class Renderer:
 
         self._texture_shader.render(mgl.TRIANGLES)
 
+    def handle_events(self, events: list[pygame.Event]):
+        for event in events:
+            if event.type == pygame.WINDOWRESIZED:
+                self.ctx.viewport = (0, 0, event.x, event.y)
+
     @property
     def viewport(self):
         return self.ctx.viewport
