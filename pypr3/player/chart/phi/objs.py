@@ -527,6 +527,7 @@ class PhiChart(Chart):
 
     def render(
         self,
+        time: float,
         renderer: Renderer,
         chart_size: tuple[float, float],
         screen_size: tuple[int, int],
