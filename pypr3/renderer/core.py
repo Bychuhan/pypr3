@@ -168,6 +168,35 @@ class Renderer:
 
         self._texture_shader.render(mgl.TRIANGLES)
 
+    def create_frame_buffer(
+        self,
+        size: tuple[int, int],
+        components: int,
+        samples: int = 0,
+        alignment: int = 1,
+        dtype: str = "f1",
+        filter: tuple[int, int] = (mgl.LINEAR, mgl.LINEAR),
+        repeat_x: bool = False,
+        repeat_y: bool = False,
+        swizzle: str = "RGBA",
+    ):
+        tex = self.ctx.texture(
+            size,
+            components=components,
+            samples=samples,
+            alignment=alignment,
+            dtype=dtype,
+        )
+
+        tex.filter = filter
+        tex.repeat_x = repeat_x
+        tex.repeat_y = repeat_y
+        tex.swizzle = swizzle
+
+        frame_buffer = self.ctx.framebuffer(tex)
+
+        return frame_buffer
+
     def handle_events(self, events: list[pygame.Event]):
         for event in events:
             if event.type == pygame.WINDOWRESIZED:
