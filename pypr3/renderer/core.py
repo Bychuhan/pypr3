@@ -1,3 +1,4 @@
+import pygame
 import moderngl as mgl
 
 
