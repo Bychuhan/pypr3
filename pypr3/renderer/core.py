@@ -7,6 +7,13 @@ from pypr3.renderer.hit import HitRenderer
 from pypr3.renderer.text import TextRenderer, TextTexture
 from pypr3.utils import rotate_translate
 
+DEFAULT_BLEND_FUNC = (
+    mgl.SRC_ALPHA,
+    mgl.ONE_MINUS_SRC_ALPHA,
+    mgl.ONE,
+    mgl.ONE,
+)
+
 
 class Renderer:
     def __init__(
@@ -20,12 +27,7 @@ class Renderer:
 
         self.ctx = mgl.create_context(require=gl_version, standalone=standalone)
 
-        self.ctx.blend_func = (  # type: ignore
-            mgl.SRC_ALPHA,
-            mgl.ONE_MINUS_SRC_ALPHA,
-            mgl.ONE,
-            mgl.ONE,
-        )
+        self.ctx.blend_func = DEFAULT_BLEND_FUNC  # type: ignore
 
         self._init_shaders()
 
@@ -85,11 +87,20 @@ class Renderer:
                 indices=[0, 1, 2, 0, 3, 2],
             )
 
-    def set_blend(self, enable: bool):
+    def set_blend(
+        self,
+        enable: bool,
+        blend_func: tuple[int, int] | tuple[int, int, int, int] | None = None,
+    ):
         if enable:
             self.ctx.enable(mgl.BLEND)
         else:
             self.ctx.disable(mgl.BLEND)
+
+        if blend_func is None:
+            self.ctx.blend_func = DEFAULT_BLEND_FUNC  # type: ignore
+        else:
+            self.ctx.blend_func = blend_func  # type: ignore
 
     def clear(
         self, r: float = 0, g: float = 0, b: float = 0, a: float = 0, depth: float = 1
