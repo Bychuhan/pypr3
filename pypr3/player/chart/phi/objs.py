@@ -678,6 +678,38 @@ class Block:
         self._update_rotate(time, chart_size)
         self._update_move(time)
 
+    def render(
+        self,
+        renderer: Renderer,
+        chart_size: tuple[float, float],
+        screen_size: tuple[int, int],
+    ):
+        if self.alpha <= 0:
+            return
+
+        if not all(self.scale):
+            return
+
+        if not any(self.color):
+            return
+
+        w, h = chart_size
+
+        renderer.render_rect(
+            screen_size=screen_size,
+            x=self.x * w,
+            y=self.y * h,
+            width=self.width * self.scale[0] * w,
+            height=self.height * self.scale[1] * h,
+            rotation=self.rotation,
+            color=(
+                self.color[0],
+                self.color[1] * self.alpha,
+                self.color[2],
+                1,
+            ),
+        )
+
 
 class PhiChart(Chart):
     def __init__(self, data: PhiChartModel) -> None:
@@ -733,8 +765,38 @@ class PhiChart(Chart):
     ):
         w = chart_size[0]
 
+        normal_blocks = [
+            block for block in self.blocks if not block.is_subtract and block.is_display
+        ]
+        subtract_blocks = [
+            block for block in self.blocks if block.is_subtract and block.is_display
+        ]
+
+        should_render_block = normal_blocks or subtract_blocks
+        block_renderer = renderer.block_renderer
+        if should_render_block:
+            block_renderer.begin(screen_size)
+
+            for block in normal_blocks:
+                block.render(renderer, chart_size, screen_size)
+
+            for block in subtract_blocks:
+                if not block.is_display:
+                    break
+
+                block_renderer.subtract_begin(screen_size)
+
+                block.render(renderer, chart_size, screen_size)
+
+                block_renderer.subtract_end(screen_size)
+
+            block_renderer.end(time, screen_size)
+
         for line in self.lines:
             line.render(renderer, chart_size, screen_size)
+
+        if should_render_block:
+            block_renderer.render_disabled(time, screen_size)
 
         for line in self.lines:
             line.render_holds(renderer, chart_size, screen_size)
@@ -759,6 +821,13 @@ class PhiChart(Chart):
                 grid_size=HIT_GRID_SIZE,
                 texture_size=(round(HIT_SIZE * w), round(HIT_SIZE * w)),
             )
+
+        # TODO: Render after UI
+        if should_render_block:
+            block_renderer.render_ready(time, screen_size)
+
+        if should_render_block:
+            block_renderer.render_active(time, screen_size)
 
     @classmethod
     def from_any(cls, data: Any) -> "PhiChart":
