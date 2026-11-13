@@ -155,8 +155,6 @@ class Hit:
             particle.render(x, y, renderer, chart_size, screen_size)
 
         if 0 <= self.frame <= HIT_FRAME_COUNT - 1:
-            progress = self.now_time / HIT_DURATION
-            alpha = 1 - (progress * (1 - HIT_ALPHA))
-            color = (*self.color, alpha)
+            color = (*self.color, HIT_ALPHA)
 
             renderer.hit_renderer.add_hit(x=x, y=y, color=color, frame=self.frame)
