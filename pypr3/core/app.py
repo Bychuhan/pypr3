@@ -36,7 +36,7 @@ class App:
         self.window = Window(970, 600, "pypr3", resizable=True)
         self.window.create()
 
-        self.renderer = Renderer(self.resource_manager)
+        self.renderer = Renderer(self.resource_manager, screen_size=(970, 600))
         self.renderer.set_blend(True)
 
         self.player = Player(self.resource_manager, self.renderer)

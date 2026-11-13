@@ -14,6 +14,7 @@ class Renderer:
         resource_manager: ResourceManager,
         gl_version: int = 330,
         standalone: bool = False,
+        screen_size: tuple[int, int] | None = None
     ) -> None:
         self._resource_manager = resource_manager
 
@@ -30,6 +31,9 @@ class Renderer:
 
         self.hit_renderer = HitRenderer(self.ctx, self._resource_manager)
         self.text_renderer = TextRenderer(self.ctx)
+
+        if not screen_size is None:
+            self.ctx.viewport = (0, 0, screen_size[0], screen_size[1])
 
     def _init_shaders(self):
         vs = self._resource_manager.get_shader("rect", "vert")
