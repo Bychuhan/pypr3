@@ -8,6 +8,7 @@ from pypr3.player.chart import Chart
 from pypr3.player.chart.hit import Hit, HIT_GRID_SIZE, HIT_SIZE
 from pypr3.player.chart.note import NoteRenderable
 from pypr3.player.chart.phi.model import *
+from pypr3.player.chart.phi.easing import EASE_FUNCTIONS
 from pypr3.renderer import Renderer, TextureRegistry
 from pypr3.utils import rotate_translate
 
@@ -19,6 +20,9 @@ SPEED_HEIGHT = 0.6
 NOTE_X = 0.05625
 NOTE_COVER_FP = -1e-3
 NOTE_MAX_VISIBLE_FP = 2
+
+BLOCK_APPEAR_TIME = 0.5
+BLOCK_READY_TIME = 0.5
 
 
 def convert_time(time: float, bpm: float) -> float:
@@ -493,10 +497,194 @@ class Note(NoteRenderable):
         )
 
 
+class Block:
+    def __init__(self, data: BlockAreaModel) -> None:
+        top_right = data.topRightPercentage
+        bottom_left = data.bottomLeftPercentage
+
+        self.base_width = abs(top_right.x - bottom_left.x)
+        self.base_height = abs(top_right.y - bottom_left.y)
+        self.base_x = (top_right.x + bottom_left.x) / 2 - 0.5
+        self.base_y = (top_right.y + bottom_left.y) / 2 - 0.5
+
+        self.appear_time = data.appearTime
+        self.enable_time = data.enableTime
+        self.disable_time = data.disableTime
+        self.disappear_time = data.disappearTime
+
+        self.is_subtract = data.isSubtract
+
+        self.move_events = deque(sorted(data.moveEvents, key=lambda x: x.time))
+        self.rotate_events = deque(sorted(data.rotateEvents, key=lambda x: x.time))
+        self.scale_events = deque(sorted(data.scaleEvents, key=lambda x: x.time))
+
+        self.x = self.base_x
+        self.y = self.base_y
+        self.width = self.base_width
+        self.height = self.base_height
+        self.rotation = 0
+        self.scale = (1, 1)
+
+        self.is_display = False
+        self.color = (0, 0, 0)
+        self.alpha = 1
+
+    def _update_move(self, time: float):
+        while len(self.move_events) >= 2 and time >= self.move_events[1].time:
+            self.move_events.popleft()
+
+        if self.move_events and time >= self.move_events[0].time:
+            if len(self.move_events) == 1:
+                event_pos = (
+                    self.move_events[0].endPosition.x - 0.5,
+                    self.move_events[0].endPosition.y - 0.5,
+                )
+            else:
+                now_event = self.move_events[0]
+                next_event = self.move_events[1]
+
+                try:
+                    progress = (time - now_event.time) / (
+                        next_event.time - now_event.time
+                    )
+                except ZeroDivisionError:
+                    progress = 1
+                eased_progress_x = EASE_FUNCTIONS[now_event.easeTypeX](progress)
+                eased_progress_y = EASE_FUNCTIONS[now_event.easeTypeY](progress)
+                event_pos = (
+                    now_event.endPosition.x
+                    + (next_event.endPosition.x - now_event.endPosition.x)
+                    * eased_progress_x
+                    - 0.5,
+                    now_event.endPosition.y
+                    + (next_event.endPosition.y - now_event.endPosition.y)
+                    * eased_progress_y
+                    - 0.5,
+                )
+            self.x += event_pos[0] - self.base_x
+            self.y += event_pos[1] - self.base_y
+
+    def _update_rotate(self, time: float, chart_size: tuple[float, float]):
+        self.x *= chart_size[0]
+        self.y *= chart_size[1]
+
+        for index, event in enumerate(self.rotate_events):
+            if time < event.time:
+                break
+
+            now_event = event
+            next_event = (
+                event
+                if index == len(self.rotate_events) - 1
+                else self.rotate_events[index + 1]
+            )
+
+            rotate_anchor = (
+                (event.anchor.x - 0.5) * chart_size[0],
+                (event.anchor.y - 0.5) * chart_size[1],
+            )
+            rotate_offset = (self.x - rotate_anchor[0], self.y - rotate_anchor[1])
+
+            if time >= next_event.time:
+                render_rotation = next_event.rotation
+            else:
+                try:
+                    progress = (time - now_event.time) / (
+                        next_event.time - now_event.time
+                    )
+                except ZeroDivisionError:
+                    progress = 1
+                eased_progress = EASE_FUNCTIONS[now_event.easeType](progress)
+                render_rotation = (
+                    now_event.rotation
+                    + (next_event.rotation - now_event.rotation) * eased_progress
+                )
+
+            self.rotation = render_rotation
+
+            rotation = render_rotation - now_event.rotation
+
+            self.x, self.y = rotate_translate(*rotate_anchor, rotation, *rotate_offset)
+
+        self.x /= chart_size[0]
+        self.y /= chart_size[1]
+
+    def _update_scale(self, time: float, chart_size: tuple[float, float]):
+        self.x *= chart_size[0]
+        self.y *= chart_size[1]
+
+        for index, event in enumerate(self.scale_events):
+            if time < event.time:
+                break
+
+            now_event = event
+            next_event = (
+                event
+                if index == len(self.scale_events) - 1
+                else self.scale_events[index + 1]
+            )
+
+            scale_anchor = (
+                (event.anchor.x - 0.5) * chart_size[0],
+                (event.anchor.y - 0.5) * chart_size[1],
+            )
+            scale_offset = (self.x - scale_anchor[0], self.y - scale_anchor[1])
+
+            if time >= next_event.time:
+                render_scale = (next_event.scale.x, next_event.scale.y)
+            else:
+                try:
+                    progress = (time - now_event.time) / (
+                        next_event.time - now_event.time
+                    )
+                except ZeroDivisionError:
+                    progress = 1
+                eased_progress_x = EASE_FUNCTIONS[now_event.easeTypeX](progress)
+                eased_progress_y = EASE_FUNCTIONS[now_event.easeTypeY](progress)
+                render_scale = (
+                    now_event.scale.x
+                    + (next_event.scale.x - now_event.scale.x) * eased_progress_x,
+                    now_event.scale.y
+                    + (next_event.scale.y - now_event.scale.y) * eased_progress_y,
+                )
+
+            self.scale = render_scale
+
+            scale = (
+                render_scale[0] / now_event.scale.x if now_event.scale.x else 1,
+                render_scale[1] / now_event.scale.y if now_event.scale.y else 1,
+            )
+
+            self.x: float = scale_anchor[0] + scale_offset[0] * scale[0]
+            self.y: float = scale_anchor[1] + scale_offset[1] * scale[1]
+
+        self.x /= chart_size[0]
+        self.y /= chart_size[1]
+
+    def update(self, time: float, chart_size: tuple[float, float]):
+        self.alpha = max(min((time - self.appear_time) / BLOCK_APPEAR_TIME, 1), 0)
+
+        self.is_display = self.appear_time <= time < self.disappear_time
+        is_enable = (self.enable_time <= time < self.disable_time) and self.is_display
+        is_disable = (not is_enable) and self.is_display
+        is_ready = self.enable_time - BLOCK_READY_TIME <= time < self.enable_time
+
+        self.color = (int(is_enable), int(is_disable), int(is_ready))
+
+        self.x = self.base_x
+        self.y = self.base_y
+
+        self._update_scale(time, chart_size)
+        self._update_rotate(time, chart_size)
+        self._update_move(time)
+
+
 class PhiChart(Chart):
     def __init__(self, data: PhiChartModel) -> None:
         self.offset = data.offset
         self.lines = [Line(line_model) for line_model in data.judgeLineList]
+        self.blocks = [Block(block_model) for block_model in data.blockAreaList]
+        self.blocks.sort(key=lambda x: x.appear_time)
 
         self._init_note_assets()
 
@@ -524,6 +712,17 @@ class PhiChart(Chart):
 
         for line in self.lines:
             line.update(chart_time)
+
+        for block in self.blocks.copy():
+            if block.appear_time > chart_time:
+                break
+
+            if block.disappear_time <= chart_time:
+                self.blocks.remove(block)
+
+                continue
+
+            block.update(chart_time, chart_size)
 
     def render(
         self,
