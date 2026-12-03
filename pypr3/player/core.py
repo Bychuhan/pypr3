@@ -1,7 +1,8 @@
 import json
+import re
 from pathlib import Path
 from io import TextIOWrapper, BytesIO
-from typing import IO, Callable
+from typing import IO, Callable, Any
 lazy from zipfile import ZipFile
 
 
@@ -15,13 +16,20 @@ from pypr3.player.info import ChartInfo
 from pypr3.player.chart import Chart, ChartParser
 from pypr3.player.ui import PlayingUI
 from pypr3.audio import DirectSound, MusicCls, SoundRegistry
-from pypr3.renderer import Renderer, TextureConverter, TextureRegistry
+from pypr3.renderer import (
+    Renderer,
+    TextureConverter,
+    TextureRegistry,
+    Shader,
+    ShaderRegistry,
+)
 
 BG_DIM_COLOR = (0, 0, 0, 0.5)
 CHART_DIM_COLOR = (0, 0, 0, 0.1)
 SIDE_DIM_COLOR = (0.1, 0.1, 0.1, 0.7)
 FONT_SIZE = 75
 MAX_ASPECT_RATIO = 16 / 9
+POST_SHADER_DEF_REGEX = re.compile(r"uniform\s+(\w+)\s+(\w+);\s*//\s*%([^%]+)%")
 
 
 class Player:
@@ -122,6 +130,86 @@ class Player:
                     file_name,
                 )
 
+    def _parse_post_shader_value(
+        self, type_name: str, value: str
+    ) -> float | tuple[float, float] | tuple[float, float, float, float]:
+        value = value.strip()
+
+        if type_name == "float":
+            return float(value)
+
+        if type_name == "vec2":
+            parts = value.split(",")
+
+            if len(parts) != 2:
+                raise ValueError(f"Expected x, y for vec2, got: {value!r}")
+
+            x, y = (float(p) for p in parts)
+
+            return (x, y)
+
+        if type_name == "vec4":
+            parts = [p.strip() for p in value.split(",")]
+
+            if len(parts) != 4:
+                raise ValueError(f"Expected r, g, b, a for vec4, got: {value!r}")
+
+            r, g, b, a = (float(p) if "." in p else int(p) / 255 for p in parts)
+
+            return (r, g, b, a)
+
+        raise ValueError(f"Unsupported uniform type: {type_name}")
+
+    def _parse_post_shader_uniform(self, frag: str, shader: Shader) -> dict[str, Any]:
+        result: dict[str, Any] = {}
+
+        for m in POST_SHADER_DEF_REGEX.finditer(frag):
+            type_name, name, value = m.group(1), m.group(2), m.group(3)
+            value = self._parse_post_shader_value(type_name, value)
+            result[name] = value
+
+        return result
+
+    def _load_post_shaders(
+        self, func: Callable[[str], IO[bytes]], data: list[tuple[str, str]]
+    ):
+        for shader_name, file_name in data:
+            try:
+                with func(file_name) as f:
+                    vs = self._resource_manager.get_shader(
+                        "base", "phira_fullscreen_vert"
+                    )
+                    fs = f.read().decode(errors="ignore")
+
+                    if not vs or not fs:
+                        raise FileNotFoundError
+
+                    shader = Shader(
+                        ctx=self._renderer.ctx,
+                        vertex_shader=vs,
+                        fragment_shader=fs,
+                        vertices=[-1.0, -1.0, 1.0, -1.0, 1.0, 1.0, -1.0, 1.0],
+                        vertex_format="2f",
+                        attributes=["in_pos"],
+                        indices=[0, 1, 2, 0, 3, 2],
+                    )
+
+                    ShaderRegistry.register(
+                        shader_name, shader, self._parse_post_shader_uniform(fs, shader)
+                    )
+
+                    logger.opt(colors=True).info(
+                        "Loaded post shader: '<green>{}</green>', file: '<light-black>{}</light-black>'",
+                        shader_name,
+                        file_name,
+                    )
+            except Exception:
+                logger.opt(colors=True).exception(
+                    "Failed to load post shader '<yellow>{}</yellow>' from '<yellow>{}</yellow>'",
+                    shader_name,
+                    file_name,
+                )
+
     def init_assets(self):
         logger.info("Initializing player assets")
 
@@ -175,6 +263,7 @@ class Player:
         textures: list[tuple[str, str]],
         sounds: list[tuple[str, str]],
         fonts: list[tuple[str, str]],
+        shaders: list[tuple[str, str]],
     ):
         if isinstance(chart, (str, Path)):
             chart_dir = Path(chart).parent
@@ -186,12 +275,34 @@ class Player:
             self._load_sounds(chart_resource_manager.open, sounds)
 
             self._load_fonts(chart_resource_manager.open, fonts)
+
+            _open_shader: Callable[[str], IO[bytes]] = lambda file: (
+                chart_resource_manager.open(file[1:])
+                if file.startswith("/")
+                else self._resource_manager.open(
+                    self._resource_manager.get_path(
+                        AssetCategory.SHADER, f"phira/{file}.glsl"
+                    )
+                )
+            )
+            self._load_post_shaders(_open_shader, shaders)
         else:
             self._load_textures(chart.open, textures)
 
             self._load_sounds(chart.open, sounds)
 
             self._load_fonts(chart.open, fonts)
+
+            _open_shader: Callable[[str], IO[bytes]] = lambda file: (
+                chart.open(file[1:])
+                if file.startswith("/")
+                else self._resource_manager.open(
+                    self._resource_manager.get_path(
+                        AssetCategory.SHADER, f"phira/{file}.glsl"
+                    )
+                )
+            )
+            self._load_post_shaders(_open_shader, shaders)
 
     def load_info(self, fp: str | Path):
         logger.info(f"Loading info: {fp}")
@@ -214,6 +325,7 @@ class Player:
             chart.get_texture_assets(),
             chart.get_sound_assets(),
             chart.get_font_assets(),
+            chart.get_shader_assets(),
         )
 
         self.playing_ui = chart.init_ui(self._renderer)
@@ -291,6 +403,7 @@ class Player:
                     chart.get_texture_assets(),
                     chart.get_sound_assets(),
                     chart.get_font_assets(),
+                    chart.get_shader_assets(),
                 )
 
                 self.playing_ui = chart.init_ui(self._renderer)
