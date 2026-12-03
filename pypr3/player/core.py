@@ -476,11 +476,14 @@ class Player:
         return result, scissor
 
     def update(self, time: float, screen_size: tuple[int, int]):
-        if self.charts:
-            chart_size, _ = self._get_chart_size(screen_size)
+        chart_size, _ = self._get_chart_size(screen_size)
 
+        if self.charts:
             for chart in self.charts:
                 chart.update(time, chart_size, screen_size)
+
+        if self.playing_ui:
+            self.playing_ui.update(time, chart_size, screen_size)
 
     def render(self, time: float, screen_size: tuple[int, int]):
         w, h = screen_size
