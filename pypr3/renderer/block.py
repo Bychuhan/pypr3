@@ -205,13 +205,18 @@ class BlockRenderer:
         size: tuple[int, int],
         components: int = 4,
         swizzle: str = "RGB1",
+        dtype: str = "f1",
     ) -> mgl.Framebuffer:
         if fbo is None or fbo.size != size:
             if not fbo is None:
                 fbo.release()
 
             new_fbo = self._renderer.create_frame_buffer(
-                size, components, filter=(mgl.NEAREST, mgl.NEAREST), swizzle=swizzle
+                size,
+                components,
+                filter=(mgl.NEAREST, mgl.NEAREST),
+                swizzle=swizzle,
+                dtype=dtype,
             )
 
             new_fbo.viewport = (0, 0, size[0], size[1])
@@ -220,7 +225,7 @@ class BlockRenderer:
         else:
             return fbo
 
-    def begin(self, screen_size: tuple[int, int]):
+    def begin(self, screen_size: tuple[int, int], rpen_subtract: bool = False):
         self.block_fbo1 = self._resize_block_fbo(
             self.block_fbo1, self._get_block_render_size(screen_size)
         )
@@ -228,9 +233,14 @@ class BlockRenderer:
             self.block_fbo2, self._get_block_render_size(screen_size)
         )
         self.sub_block_fbo = self._resize_block_fbo(
-            self.sub_block_fbo, self._get_block_render_size(screen_size)
+            self.sub_block_fbo,
+            self._get_block_render_size(screen_size),
+            dtype="f4" if rpen_subtract else "f1",
         )
         self.temp_scene_fbo = self._resize_block_fbo(self.temp_scene_fbo, screen_size)
+
+        if self._subtract_shader:
+            self._subtract_shader.set_uniform("u_RPENSubtract", rpen_subtract)
 
         self.source_block_fbo: mgl.Framebuffer | None = self.block_fbo1
         self.target_block_fbo: mgl.Framebuffer | None = self.block_fbo2
