@@ -6,6 +6,7 @@ import moderngl as mgl
 
 
 from pypr3.renderer import Renderer, TextureRegistry
+from pypr3.player.chart.judge import Judge
 
 NOTE_TEXTURE_WIDTH = 0.123
 
@@ -20,6 +21,8 @@ class NoteRenderable(ABC):
         self.textures: list[mgl.Texture | None] = []
         self._texture_sizes: list[tuple[float, float]] = []
         self.is_highlight: bool = False
+
+        self.judge: Judge | None = None
 
     def init_textures(self) -> None:
         normal_keys = self._NORMAL_TEXTURE_MAP.get(self.type, ("none",) * 3)
@@ -46,6 +49,9 @@ class NoteRenderable(ABC):
 
         self.textures = textures
         self._texture_sizes = texture_sizes
+
+    def set_judge(self, judge: Judge):
+        self.judge = judge
 
     def _calc_texture_size(
         self, tex: mgl.Texture | None, width: float
