@@ -17,6 +17,7 @@ from pypr3.renderer.text import TextTexture
 from pypr3.audio import SoundRegistry
 
 RPEN_RPE_VERSION = 200
+CLAMP_EVENT_PROGRESS_RPE_VERSION = 200
 
 RPE_SCREEN_WIDTH = 1350
 RPE_SCREEN_HEIGHT = 900
@@ -108,6 +109,7 @@ def init_events(
     events: list[NormalEventModel] | list[ColorEventModel] | list[TextEventModel],
     bpm_list: deque["BpmEvent"],
     event_type: "EventType",
+    rpe_version: int = DEFAULT_RPE_VERSION,
 ):
     match event_type:
         case EventType.COLOR:
@@ -125,6 +127,7 @@ def init_events(
             "start": convert_event_value(event.start, event_type),
             "end": convert_event_value(event.end, event_type),
             "ease_func": get_ease(event),
+            "clamp_progress": rpe_version >= CLAMP_EVENT_PROGRESS_RPE_VERSION,
         }
 
         if isinstance(event, TextEventModel):
@@ -138,7 +141,9 @@ def init_events(
 
 
 def init_speed_events(
-    events: list[NormalEventModel], bpm_list: deque["BpmEvent"]
+    events: list[NormalEventModel],
+    bpm_list: deque["BpmEvent"],
+    rpe_version: int = DEFAULT_RPE_VERSION,
 ) -> deque["SpeedEvent"]:
     result: list[SpeedEvent] = []
 
@@ -153,6 +158,7 @@ def init_speed_events(
                 end=convert_event_value(data.start, EventType.SPEED),
                 ease_func=EASE_FUNCTIONS[EaseType.LINEAR],
                 fp_offset=fp,
+                clamp_progress=rpe_version >= CLAMP_EVENT_PROGRESS_RPE_VERSION,
             )
 
             result.append(event)
@@ -168,6 +174,7 @@ def init_speed_events(
                 EASE_FUNCTIONS[data.easingType], data.easingLeft, data.easingRight
             ),
             fp_offset=fp,
+            clamp_progress=rpe_version >= CLAMP_EVENT_PROGRESS_RPE_VERSION,
         )
 
         result.append(event)
@@ -188,6 +195,7 @@ def init_speed_events(
                 end=convert_event_value(data.end, EventType.SPEED),
                 ease_func=EASE_FUNCTIONS[EaseType.LINEAR],
                 fp_offset=fp,
+                clamp_progress=rpe_version >= CLAMP_EVENT_PROGRESS_RPE_VERSION,
             )
 
             result.append(event)
@@ -227,6 +235,7 @@ class Event:
     start: Any
     end: Any
     ease_func: Callable[[float], float]
+    clamp_progress: bool = False
 
     def get_value(self, time: float) -> Any:
         if self.start_time == self.end_time:
@@ -234,6 +243,9 @@ class Event:
         else:
             progress = (time - self.start_time) / (self.end_time - self.start_time)
             progress = min(progress, 1.0)
+
+        if self.clamp_progress:
+            progress = max(progress, 0.0)
 
         try:
             ease_progress = self.ease_func(progress)
@@ -260,6 +272,9 @@ class ColorEvent(Event):
         else:
             progress = (time - self.start_time) / (self.end_time - self.start_time)
             progress = min(progress, 1.0)
+
+        if self.clamp_progress:
+            progress = max(progress, 0.0)
 
         try:
             ease_progress = self.ease_func(progress)
@@ -366,6 +381,9 @@ class TextEvent(Event):
             else:
                 progress = (time - self.start_time) / (self.end_time - self.start_time)
 
+            if self.clamp_progress:
+                progress = max(progress, 0.0)
+
             try:
                 ease_progress = self.ease_func(progress)
             except OverflowError:
@@ -390,7 +408,7 @@ class TextEvent(Event):
 class SpeedEvent(Event):
     start: float
     end: float
-    fp_offset: float
+    fp_offset: float = 0
 
     _samples: int = 64
     _times: list[float] = field(default_factory=lambda: [])
@@ -433,6 +451,9 @@ class SpeedEvent(Event):
                 progress = (time - self.start_time) / (self.end_time - self.start_time)
                 progress = min(progress, 1.0)
 
+            if self.clamp_progress:
+                progress = max(progress, 0.0)
+
             top = self.start + (self.end - self.start) * progress
 
             return self.fp_offset + (self.start + top) * (time - self.start_time) / 2
@@ -467,7 +488,12 @@ class SpeedEvent(Event):
 
 
 class Line:
-    def __init__(self, data: JudgeLineModel, bpm_list: deque[BpmEvent]) -> None:
+    def __init__(
+        self,
+        data: JudgeLineModel,
+        bpm_list: deque[BpmEvent],
+        rpe_version: int = DEFAULT_RPE_VERSION,
+    ) -> None:
         self.bpm_factor = data.bpmfactor
         self.bpm_list = deque(
             [
@@ -480,49 +506,59 @@ class Line:
             ]
         )
 
+        self._rpe_version = rpe_version
+
         self.x_events = [
-            init_events(layer.moveXEvents, self.bpm_list, EventType.MOVEX)
+            init_events(
+                layer.moveXEvents, self.bpm_list, EventType.MOVEX, self._rpe_version
+            )
             for layer in data.eventLayers
             if layer and layer.moveXEvents
         ]
         self.y_events = [
-            init_events(layer.moveYEvents, self.bpm_list, EventType.MOVEY)
+            init_events(
+                layer.moveYEvents, self.bpm_list, EventType.MOVEY, self._rpe_version
+            )
             for layer in data.eventLayers
             if layer and layer.moveYEvents
         ]
         self.rotate_events = [
-            init_events(layer.rotateEvents, self.bpm_list, EventType.ROTATE)
+            init_events(
+                layer.rotateEvents, self.bpm_list, EventType.ROTATE, self._rpe_version
+            )
             for layer in data.eventLayers
             if layer and layer.rotateEvents
         ]
         self.alpha_events = [
-            init_events(layer.alphaEvents, self.bpm_list, EventType.ALPHA)
+            init_events(
+                layer.alphaEvents, self.bpm_list, EventType.ALPHA, self._rpe_version
+            )
             for layer in data.eventLayers
             if layer and layer.alphaEvents
         ]
         self.speed_events = [
-            init_speed_events(layer.speedEvents, self.bpm_list)
+            init_speed_events(layer.speedEvents, self.bpm_list, self._rpe_version)
             for layer in data.eventLayers
             if layer and layer.speedEvents
         ]
 
         self.x_scale_events = [
-            init_events(layer, self.bpm_list, EventType.SCALEX)
+            init_events(layer, self.bpm_list, EventType.SCALEX, self._rpe_version)
             for layer in [data.extended.scaleXEvents]
             if layer
         ]
         self.y_scale_events = [
-            init_events(layer, self.bpm_list, EventType.SCALEY)
+            init_events(layer, self.bpm_list, EventType.SCALEY, self._rpe_version)
             for layer in [data.extended.scaleYEvents]
             if layer
         ]
         self.color_events = [
-            init_events(layer, self.bpm_list, EventType.COLOR)
+            init_events(layer, self.bpm_list, EventType.COLOR, self._rpe_version)
             for layer in [data.extended.colorEvents]
             if layer
         ]
         self.text_events: list[deque[TextEvent]] = [
-            init_events(layer, self.bpm_list, EventType.TEXT)
+            init_events(layer, self.bpm_list, EventType.TEXT, self._rpe_version)
             for layer in [data.extended.textEvents]
             if layer
         ]
@@ -1110,7 +1146,8 @@ class RpeChart(Chart):
         self.bpm_list = init_bpm_list(data.BPMList)
 
         self.lines = [
-            Line(line_model, self.bpm_list) for line_model in data.judgeLineList
+            Line(line_model, self.bpm_list, self.rpe_version)
+            for line_model in data.judgeLineList
         ]
 
         self.back_lines: list[Line] = [
