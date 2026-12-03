@@ -13,6 +13,7 @@ from loguru import logger
 from pypr3.core import ResourceManager, AssetCategory
 from pypr3.player.info import ChartInfo
 from pypr3.player.chart import Chart, ChartParser
+from pypr3.player.ui import PlayingUI
 from pypr3.audio import DirectSound, MusicCls, SoundRegistry
 from pypr3.renderer import Renderer, TextureConverter, TextureRegistry
 
@@ -29,6 +30,7 @@ class Player:
         self.charts: list[Chart] = []
         self.music: MusicCls = MusicCls()
         self.illustration: mgl.Texture | None = None
+        self.playing_ui: PlayingUI | None = None
 
         self._resource_manager = resource_manager
         self._renderer = renderer
@@ -214,6 +216,8 @@ class Player:
             chart.get_font_assets(),
         )
 
+        self.playing_ui = chart.init_ui(self._renderer)
+
         logger.info("Chart assets loaded")
 
     def load_music(self, fp: str | Path | bytes):
@@ -288,6 +292,8 @@ class Player:
                     chart.get_sound_assets(),
                     chart.get_font_assets(),
                 )
+
+                self.playing_ui = chart.init_ui(self._renderer)
             else:
                 raise ValueError(f"Chart file not specified in info: {self.info}")
 
@@ -398,5 +404,9 @@ class Player:
 
             for chart in self.charts:
                 chart.render(time, self._renderer, chart_size, screen_size)
+
+            if self.playing_ui:
+                self.playing_ui.update(time, chart_size, screen_size)
+                self.playing_ui.render(time, self._renderer, chart_size, screen_size)
 
             self._renderer.ctx.scissor = None
