@@ -6,6 +6,7 @@ from loguru import logger
 
 from pypr3.audio import SoundRegistry
 from pypr3.player.chart import Chart
+from pypr3.player.chart.judge import Judge
 from pypr3.player.chart.hit import Hit, HIT_GRID_SIZE, HIT_SIZE
 from pypr3.player.chart.note import NoteRenderable
 from pypr3.player.chart.phi.model import *
@@ -404,6 +405,9 @@ class Note(NoteRenderable):
 
                 return False
             else:
+                if self.judge:
+                    self.judge.judge(0)
+
                 return True
         else:
             self.base_fp = self.fp - self.line.current_fp
@@ -731,6 +735,8 @@ class PhiChart(Chart):
                 for line in self.lines
             ]
         )
+        self._judge = Judge(note_count)
+
 
         logger.debug(f"#Lines: {len(self.lines)}")
         logger.debug(f"#Notes: {note_count}")
@@ -753,6 +759,8 @@ class PhiChart(Chart):
                 note.is_highlight = len(notes) > 1
 
                 note.init_textures()
+
+                note.set_judge(self._judge)
 
     def update(
         self, time: float, chart_size: tuple[float, float], screen_size: tuple[int, int]
