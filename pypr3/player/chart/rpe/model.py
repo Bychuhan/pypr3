@@ -139,7 +139,7 @@ class MetaModel(BaseModel):
 
 class EventModel(BaseModel):
     bezier: int = 0
-    bezierPoints: tuple[float, float, float, float] = (0, 0, 0, 0)
+    bezierPoints: tuple[float, float, float, float] = (0, 0, 1, 1)
     easingLeft: float = 0
     easingRight: float = 1
     easingType: EaseType = EaseType.LINEAR
