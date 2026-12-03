@@ -8,13 +8,18 @@ from pypr3.player.chart.rpe.objs import RpeChart
 
 class ChartParser:
     @staticmethod
-    def from_dict(data: dict[Any, Any]) -> Chart:
-        chart_type: type[Chart]
-        if "META" in data:
-            chart_type = RpeChart
-        elif "formatVersion" in data:
-            chart_type = PhiChart
+    def from_dict(
+        data: dict[Any, Any], chart_class: type[Chart] | None = None
+    ) -> Chart:
+        if not chart_class is None:
+            return chart_class.from_any(data)
         else:
-            raise ValueError(f"Unknown chart format: {list(data.keys())}")
+            chart_type: type[Chart]
+            if "META" in data:
+                chart_type = RpeChart
+            elif "formatVersion" in data:
+                chart_type = PhiChart
+            else:
+                raise ValueError(f"Unknown chart format: {list(data.keys())}")
 
-        return chart_type.from_any(data)
+            return chart_type.from_any(data)
