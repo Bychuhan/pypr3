@@ -89,13 +89,15 @@ class AttachUIId(StrEnum):
         return cls.NONE
 
 
-class Beat(tuple[int, int, int]):
-    def __new__(cls, measure: int, beat: int, tick: int):
-        return super().__new__(cls, (measure, beat, tick))
+class Beat:
+    def __init__(self, measure: int, beat: int, tick: int):
+        self.measure = measure
+        self.beat = beat
+        self.tick = tick
 
     @property
     def value(self):
-        return self[0] + self[1] / self[2]
+        return self.measure + self.beat / self.tick
 
     @classmethod
     def __get_pydantic_core_schema__(
@@ -114,7 +116,7 @@ class Beat(tuple[int, int, int]):
         return with_info_plain_validator_function(create_beat)
 
     def __repr__(self) -> str:
-        return f"Beat({self[0]}, {self[1]}, {self[2]})"
+        return f"Beat({self.measure}, {self.beat}, {self.tick})"
 
 
 class BpmModel(BaseModel):
