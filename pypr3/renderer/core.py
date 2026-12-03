@@ -90,6 +90,38 @@ class Renderer:
                 indices=[0, 1, 2, 0, 3, 2],
             )
 
+        fs = self._resource_manager.get_shader("texture", "tex_array_frag")
+
+        self._texture_array_shader: None | Shader = None
+
+        if vs and fs:
+            self._texture_array_shader = Shader(
+                ctx=self.ctx,
+                vertex_shader=vs,
+                fragment_shader=fs,
+                vertices=[
+                    -1.0,
+                    -1.0,
+                    0.0,
+                    0.0,
+                    1.0,
+                    -1.0,
+                    1.0,
+                    0.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0,
+                    -1.0,
+                    1.0,
+                    0.0,
+                    1.0,
+                ],
+                vertex_format="2f 2f",
+                attributes=["in_pos", "in_texCoord"],
+                indices=[0, 1, 2, 0, 3, 2],
+            )
+
     def set_blend(
         self,
         enable: bool,
@@ -132,6 +164,45 @@ class Renderer:
         self._rect_shader.set_uniform("u_color", color)
 
         self._rect_shader.render(mgl.TRIANGLES)
+
+    def render_texture_array(
+        self,
+        screen_size: tuple[int, int],
+        texture: mgl.TextureArray,
+        x: float,
+        y: float,
+        w_scale: float,
+        h_scale: float,
+        rotation: float,
+        anchor: tuple[float, float] = (0.5, 0.5),
+        color: tuple[float, float, float, float] = (1, 1, 1, 1),
+        texture_size: tuple[int, int] | None = None,
+        layer: float = 0,
+    ):
+        if not self._texture_array_shader:
+            return
+
+        x_pos, y_pos = x, y
+        if isinstance(texture, TextTexture):
+            y_offset = -texture.y_offset * h_scale * (1 - anchor[1])
+
+            x_pos, y_pos = rotate_translate(x_pos, y_pos, rotation, 0, y_offset)
+
+        self._texture_array_shader.set_uniform("u_screenSize", screen_size)
+        self._texture_array_shader.set_uniform(
+            "u_textureSize", texture_size or (texture.width, texture.height)
+        )
+        self._texture_array_shader.set_uniform("u_position", (x_pos, y_pos))
+        self._texture_array_shader.set_uniform("u_scale", (w_scale, h_scale))
+        self._texture_array_shader.set_uniform("u_rotation", rotation)
+        self._texture_array_shader.set_uniform("u_anchor", anchor)
+        self._texture_array_shader.set_uniform("u_color", color)
+        self._texture_array_shader.set_uniform("u_layer", layer)
+
+        self._texture_array_shader.set_uniform("u_textureArray", 0)
+        texture.use(0)
+
+        self._texture_array_shader.render(mgl.TRIANGLES)
 
     def render_texture(
         self,
