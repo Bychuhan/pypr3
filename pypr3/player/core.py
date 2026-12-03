@@ -26,7 +26,7 @@ MAX_ASPECT_RATIO = 16 / 9
 class Player:
     def __init__(self, resource_manager: ResourceManager, renderer: Renderer) -> None:
         self.info: ChartInfo | None = None
-        self.chart: Chart | None = None
+        self.charts: list[Chart] = []
         self.music: MusicCls = MusicCls()
         self.illustration: mgl.Texture | None = None
 
@@ -202,15 +202,16 @@ class Player:
         logger.info(f"Loading chart: {fp}")
 
         with open(fp, "r", encoding="utf-8") as f:
-            self.chart = ChartParser.from_dict(json.load(f))
+            chart = ChartParser.from_dict(json.load(f))
+            self.charts.append(chart)
 
         logger.debug("Chart parsed")
 
         self._load_chart_assets(
             fp,
-            self.chart.get_texture_assets(),
-            self.chart.get_sound_assets(),
-            self.chart.get_font_assets(),
+            chart.get_texture_assets(),
+            chart.get_sound_assets(),
+            chart.get_font_assets(),
         )
 
         logger.info("Chart assets loaded")
@@ -278,13 +279,14 @@ class Player:
                 logger.debug(f"Loading chart: {self.info.chart}")
 
                 with pez.open(self.info.chart) as f:
-                    self.chart = ChartParser.from_dict(json.load(f))
+                    chart = ChartParser.from_dict(json.load(f))
+                    self.charts.append(chart)
 
                 self._load_chart_assets(
                     pez,
-                    self.chart.get_texture_assets(),
-                    self.chart.get_sound_assets(),
-                    self.chart.get_font_assets(),
+                    chart.get_texture_assets(),
+                    chart.get_sound_assets(),
+                    chart.get_font_assets(),
                 )
             else:
                 raise ValueError(f"Chart file not specified in info: {self.info}")
@@ -328,10 +330,11 @@ class Player:
         return result, scissor
 
     def update(self, time: float, screen_size: tuple[int, int]):
-        if self.chart:
+        if self.charts:
             chart_size, _ = self._get_chart_size(screen_size)
 
-            self.chart.update(time, chart_size, screen_size)
+            for chart in self.charts:
+                chart.update(time, chart_size, screen_size)
 
     def render(self, time: float, screen_size: tuple[int, int]):
         w, h = screen_size
@@ -390,7 +393,10 @@ class Player:
                     color=SIDE_DIM_COLOR,
                 )
 
-        if self.chart:
+        if self.charts:
             self._renderer.ctx.scissor = scissor
-            self.chart.render(time, self._renderer, chart_size, screen_size)
+
+            for chart in self.charts:
+                chart.render(time, self._renderer, chart_size, screen_size)
+
             self._renderer.ctx.scissor = None
