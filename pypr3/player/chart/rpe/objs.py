@@ -12,6 +12,7 @@ from pypr3.player.chart.rpe.model import *
 from pypr3.player.chart.rpe.easing import EASE_FUNCTIONS
 from pypr3.player.chart.easing import clamp_ease, CubicBezier
 from pypr3.player.chart.note import NoteRenderable
+from pypr3.player.ui.phi import PhiPlayingUI
 from pypr3.utils import rotate_translate
 from pypr3.renderer import Renderer, TextureRegistry
 from pypr3.renderer.text import TextTexture
@@ -1186,6 +1187,8 @@ class RpeChart(Chart):
         )
         self._judge = Judge(real_note_count)
 
+        self._ui: PhiPlayingUI | None = None
+
         logger.debug(f"#Lines: {len(self.lines)}")
         logger.debug(f"#Notes: {note_count} ({real_note_count})")
 
@@ -1210,6 +1213,11 @@ class RpeChart(Chart):
                 note.init_textures()
 
                 note.set_judge(self._judge)
+
+    def init_ui(self, renderer: Renderer):
+        self._ui = PhiPlayingUI(renderer, self._judge)
+
+        return self._ui
 
     def update(
         self, time: float, chart_size: tuple[float, float], screen_size: tuple[int, int]
