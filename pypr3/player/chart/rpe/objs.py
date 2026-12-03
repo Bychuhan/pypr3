@@ -563,10 +563,10 @@ class Line:
             if layer
         ]
 
-        self.notes = init_notes(
+        self.note_groups = init_notes(
             self, [note for note in data.notes if note.type != NoteType.HOLD]
         )
-        self.holds = init_notes(
+        self.hold_groups = init_notes(
             self, [note for note in data.notes if note.type == NoteType.HOLD]
         )
         self.is_cover = data.isCover == 1
@@ -650,7 +650,7 @@ class Line:
         return value
 
     def _update_notes(self, time: float):
-        for group in self.holds.copy():
+        for group in self.hold_groups.copy():
             for note in group.copy():
                 if note.update(time):
                     group.remove(note)
@@ -672,9 +672,9 @@ class Line:
                     break
 
             if not group:
-                self.holds.remove(group)
+                self.hold_groups.remove(group)
 
-        for group in self.notes.copy():
+        for group in self.note_groups.copy():
             for note in group.copy():
                 if note.update(time):
                     group.remove(note)
@@ -696,7 +696,7 @@ class Line:
                     break
 
             if not group:
-                self.notes.remove(group)
+                self.note_groups.remove(group)
 
     def _update_hits(self, time: float):
         for hit in self.hits.copy():
@@ -712,7 +712,7 @@ class Line:
         if self.alpha < 0:
             return
 
-        for group in self.holds:
+        for group in self.hold_groups:
             for note in group:
                 if note.base_fp * note.base_speed > 2:  # TODO
                     break
@@ -728,7 +728,7 @@ class Line:
         if self.alpha < 0:
             return
 
-        for group in self.notes:
+        for group in self.note_groups:
             for note in group:
                 if note.base_fp * note.base_speed > 2:  # TODO
                     break
@@ -1165,7 +1165,7 @@ class RpeChart(Chart):
 
         note_count = sum(
             [
-                sum([len(group) for group in line.notes + line.holds])
+                sum([len(group) for group in line.note_groups + line.hold_groups])
                 for line in self.lines
             ]
         )
@@ -1174,7 +1174,7 @@ class RpeChart(Chart):
                 sum(
                     [
                         len([note for note in group if note.is_real])
-                        for group in line.notes + line.holds
+                        for group in line.note_groups + line.hold_groups
                     ]
                 )
                 for line in self.lines
@@ -1190,11 +1190,11 @@ class RpeChart(Chart):
         time_groups: dict[float, list[Note]] = {}
 
         for line in self.lines:
-            for group in line.notes:
+            for group in line.note_groups:
                 for note in group:
                     time_groups.setdefault(note.time, []).append(note)
 
-            for group in line.holds:
+            for group in line.hold_groups:
                 for hold in group:
                     time_groups.setdefault(hold.time, []).append(hold)
 
@@ -1272,7 +1272,7 @@ class RpeChart(Chart):
     def get_sound_assets(self) -> list[tuple[str, str]]:
         sounds: list[tuple[str, str]] = []
         for line in self.lines:
-            for group in line.notes + line.holds:
+            for group in line.note_groups + line.hold_groups:
                 for note in group:
                     if note.has_custom_hitsound:
                         sounds.append((note.hitsound_name, note.hitsound_file))
