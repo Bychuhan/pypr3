@@ -10,7 +10,7 @@ from pypr3.player.chart.judge import Judge
 from pypr3.player.chart.hit import Hit, HIT_GRID_SIZE, HIT_SIZE
 from pypr3.player.chart.rpe.model import *
 from pypr3.player.chart.rpe.easing import EASE_FUNCTIONS
-from pypr3.player.chart.easing import clamp_ease, CubicBezier
+from pypr3.player.chart.easing import clamp_ease, CubicBezier, zero
 from pypr3.player.chart.note import NoteRenderable
 from pypr3.player.ui.phi import PhiPlayingUI
 from pypr3.utils import rotate_translate
@@ -35,6 +35,8 @@ RPE_FONT_SIZE = 48
 
 NOTE_Z_ORDER = 1000
 NOTE_COVER_FP = -1e-3
+
+BLOCK_APPEAR_TIME = 0.5
 
 
 def init_bpm_list(bpm_list: list[BpmModel]) -> deque["BpmEvent"]:
@@ -75,7 +77,7 @@ def convert_normal_event_value(value: float, event_type: "EventType") -> float:
             return value / RPE_SCREEN_WIDTH
         case EventType.MOVEY:
             return value / RPE_SCREEN_HEIGHT
-        case EventType.ROTATE:
+        case EventType.ROTATE | EventType.BLOCK_ROTATE:
             return -value
         case EventType.ALPHA:
             return value / 255
@@ -138,6 +140,48 @@ def init_events(
                 kwargs["font_file"] = event.font
 
         result.append(event_object(**kwargs))
+
+    return deque(result)
+
+
+def init_block_transform_events(
+    events: list[BlockTransformEventModel],
+    bpm_list: deque["BpmEvent"],
+    event_type: "EventType",
+    rpe_version: int = DEFAULT_RPE_VERSION,
+):
+    result: list[BlockTransformEvent] = []
+    last: BlockTransformEvent | None = None
+    for data in sorted(events, key=lambda x: x.startTime.value):
+        event = BlockTransformEvent(
+            start_time=convert_time(data.startTime, bpm_list),
+            end_time=convert_time(data.endTime, bpm_list),
+            start=convert_event_value(data.transformStart or data.start, event_type),
+            end=convert_event_value(data.transformEnd or data.end, event_type),
+            ease_func=get_ease(data),
+            clamp_progress=True,
+            anchor=(
+                data.anchor.x / RPE_SCREEN_WIDTH,
+                data.anchor.y / RPE_SCREEN_HEIGHT,
+            ),
+        )
+
+        if last and last.start != event.end:
+            result.append(
+                BlockTransformEvent(
+                    start_time=last.end_time,
+                    end_time=event.start_time,
+                    start=last.end,
+                    end=event.start,
+                    ease_func=zero,
+                    clamp_progress=True,
+                    anchor=last.anchor,
+                )
+            )
+
+        result.append(event)
+
+        last = event
 
     return deque(result)
 
@@ -404,6 +448,34 @@ class TextEvent(Event):
                 return self._texts[int(ease_progress * (len(self._texts) - 1))]
 
         return self.start
+
+
+@dataclass
+class BlockTransformEvent(Event):
+    anchor: tuple[float, float] = (0, 0)
+
+    def get_value(self, time: float) -> Any:
+        if self.start_time == self.end_time:
+            progress = 1.0
+        else:
+            progress = (time - self.start_time) / (self.end_time - self.start_time)
+            progress = min(progress, 1.0)
+
+        if self.clamp_progress:
+            progress = max(progress, 0.0)
+
+        try:
+            ease_progress = self.ease_func(progress)
+        except OverflowError:
+            ease_progress = 0
+
+        return (self.start + (self.end - self.start) * ease_progress).real
+
+    def get_is_start(self, time: float) -> bool:
+        return time >= self.start_time
+
+    def get_is_end(self, time: float) -> bool:
+        return time >= self.end_time
 
 
 @dataclass
@@ -1137,6 +1209,229 @@ class Note(NoteRenderable):
         )
 
 
+@dataclass
+class ActiveInterval:
+    start_time: float
+    end_time: float
+    ready_flash: float
+
+    def is_end(self, time: float):
+        return time >= self.end_time
+
+    def is_active(self, time: float):
+        return self.start_time <= time < self.end_time
+
+    def is_ready(self, time: float):
+        return self.start_time - self.ready_flash <= time < self.start_time
+
+
+def init_active_intervals(
+    intervals: list[BlockActiveIntervalModel], bpm_list: deque[BpmEvent]
+) -> deque[ActiveInterval]:
+    return deque(
+        sorted(
+            [
+                ActiveInterval(
+                    start_time=convert_time(interval.startTime, bpm_list),
+                    end_time=convert_time(interval.endTime, bpm_list),
+                    ready_flash=interval.readyFlash,
+                )
+                for interval in intervals
+            ],
+            key=lambda x: x.start_time,
+        )
+    )
+
+
+class Block:
+    def __init__(
+        self,
+        data: BlockAreaModel,
+        bpm_list: deque[BpmEvent],
+        rpe_version: int = DEFAULT_RPE_VERSION,
+    ) -> None:
+        top_right = data.bottomLeft
+        bottom_left = data.topRight
+
+        self.base_width = abs(top_right.x - bottom_left.x) / RPE_SCREEN_WIDTH
+        self.base_height = abs(top_right.y - bottom_left.y) / RPE_SCREEN_HEIGHT
+        self.base_x = (top_right.x + bottom_left.x) / 2 / RPE_SCREEN_WIDTH
+        self.base_y = (top_right.y + bottom_left.y) / 2 / RPE_SCREEN_HEIGHT
+
+        self.appear_time = convert_time(data.appearTime, bpm_list)
+        self.disappear_time = convert_time(data.disappearTime, bpm_list)
+
+        self.active_intervals = init_active_intervals(data.activeIntervals, bpm_list)
+
+        self.is_invert = data.isInvert
+
+        self.move_x_events: deque[Event] = init_events(
+            data.moveXEvents, bpm_list, EventType.MOVEX, rpe_version
+        )
+        self.move_y_events: deque[Event] = init_events(
+            data.moveYEvents, bpm_list, EventType.MOVEY, rpe_version
+        )
+        self.rotate_events: deque[BlockTransformEvent] = init_block_transform_events(
+            data.rotateEvents, bpm_list, EventType.BLOCK_ROTATE, rpe_version
+        )
+        self.scale_x_events: deque[BlockTransformEvent] = init_block_transform_events(
+            data.scaleXEvents, bpm_list, EventType.BLOCK_SCALE, rpe_version
+        )
+        self.scale_y_events: deque[BlockTransformEvent] = init_block_transform_events(
+            data.scaleYEvents, bpm_list, EventType.BLOCK_SCALE, rpe_version
+        )
+
+        self.x = self.base_x
+        self.y = self.base_y
+        self.width = self.base_width
+        self.height = self.base_height
+        self.rotation = 0
+        self.scale_x = 1
+        self.scale_y = 1
+
+        self.is_display = False
+        self.color = (0, 0, 0)
+
+        self.layer_id = data.layerId
+
+    def _update_active(self, time: float) -> tuple[bool, bool]:
+        while self.active_intervals and self.active_intervals[0].is_end(time):
+            self.active_intervals.popleft()
+
+        if self.active_intervals:
+            interval = self.active_intervals[0]
+            return interval.is_active(time), interval.is_ready(time)
+        else:
+            return False, False
+
+    def _update_move(self, time: float, is_y: bool = False):
+        events = self.move_y_events if is_y else self.move_x_events
+
+        while len(events) >= 2 and time >= events[1].start_time:
+            events.popleft()
+
+        if events:
+            if time < events[0].start_time:
+                return
+            else:
+                value = events[0].get_value(time)
+                if is_y:
+                    self.y += value - self.base_y
+                else:
+                    self.x += value - self.base_x
+
+    def _update_rotate(self, time: float, chart_size: tuple[float, float]):
+        self.x *= chart_size[0]
+        self.y *= chart_size[1]
+
+        for event in self.rotate_events:
+            if time < event.start_time:
+                break
+
+            rotate_anchor = (
+                event.anchor[0] * chart_size[0],
+                event.anchor[1] * chart_size[1],
+            )
+            rotate_offset = (self.x - rotate_anchor[0], self.y - rotate_anchor[1])
+
+            if time >= event.end_time:
+                render_rotation = event.end
+            else:
+                render_rotation = event.get_value(time)
+
+            self.rotation = render_rotation
+
+            rotation = render_rotation - event.start
+
+            self.x, self.y = rotate_translate(*rotate_anchor, rotation, *rotate_offset)
+
+        self.x /= chart_size[0]
+        self.y /= chart_size[1]
+
+    def _update_scale(
+        self, time: float, chart_size: tuple[float, float], is_y: bool = False
+    ):
+        self.x *= chart_size[0]
+        self.y *= chart_size[1]
+
+        events = self.scale_y_events if is_y else self.scale_x_events
+        for event in events:
+            if time < event.start_time:
+                break
+
+            scale_anchor = (
+                event.anchor[0] * chart_size[0],
+                event.anchor[1] * chart_size[1],
+            )
+            scale_offset = (self.x - scale_anchor[0], self.y - scale_anchor[1])
+
+            if time >= event.end_time:
+                value = event.end
+            else:
+                value = event.get_value(time)
+            render_scale = (1, value) if is_y else (value, 1)
+
+            if is_y:
+                self.scale_y = value
+            else:
+                self.scale_x = value
+
+            scale = render_scale[1 if is_y else 0] / event.start if event.start else 1
+
+            if is_y:
+                self.y: float = scale_anchor[1] + scale_offset[1] * scale
+            else:
+                self.x: float = scale_anchor[0] + scale_offset[0] * scale
+
+        self.x /= chart_size[0]
+        self.y /= chart_size[1]
+
+    def update(self, time: float, chart_size: tuple[float, float]):
+        is_enable, is_ready = self._update_active(time)
+        self.is_display = self.appear_time <= time < self.disappear_time
+        is_disable = (not is_enable) and self.is_display
+
+        self.color = (int(is_enable), int(is_disable), int(is_ready))
+
+        self.x = self.base_x
+        self.y = self.base_y
+
+        self._update_scale(time, chart_size, is_y=False)
+        self._update_scale(time, chart_size, is_y=True)
+        self._update_rotate(time, chart_size)
+        self._update_move(time, is_y=False)
+        self._update_move(time, is_y=True)
+
+    def render(
+        self,
+        renderer: Renderer,
+        chart_size: tuple[float, float],
+        screen_size: tuple[int, int],
+    ):
+        if not self.scale_x or not self.scale_y:
+            return
+
+        if not any(self.color):
+            return
+
+        w, h = chart_size
+
+        renderer.render_rect(
+            screen_size=screen_size,
+            x=self.x * w,
+            y=self.y * h,
+            width=self.width * self.scale_x * w,
+            height=self.height * self.scale_y * h,
+            rotation=self.rotation,
+            color=(
+                self.color[0],
+                self.color[1],
+                self.color[2],
+                1,
+            ),
+        )
+
+
 class RpeChart(Chart):
     def __init__(self, data: RpeChartModel) -> None:
         self.meta = data.META
@@ -1168,6 +1463,18 @@ class RpeChart(Chart):
         for line in self.lines:
             line.post_init(self.lines)
 
+        self.blocks = [
+            Block(block_model, self.bpm_list, self.rpe_version)
+            for block_model in data.blockAreaList
+        ]
+        self.blocks.sort(key=lambda x: x.appear_time)
+
+        block_layer_dict: dict[str, list[Block]] = {}
+        for block in self.blocks:
+            block_layer_dict.setdefault(block.layer_id, [])
+            block_layer_dict[block.layer_id].append(block)
+        self.block_layers: list[list[Block]] = list(block_layer_dict.values())
+
         note_count = sum(
             [
                 sum([len(group) for group in line.note_groups + line.hold_groups])
@@ -1191,6 +1498,8 @@ class RpeChart(Chart):
 
         logger.debug(f"#Lines: {len(self.lines)}")
         logger.debug(f"#Notes: {note_count} ({real_note_count})")
+        logger.debug(f"#Blocks: {len(self.blocks)}")
+        logger.debug(f"#Block layers: {len(self.block_layers)}")
 
         self._init_note_assets()
 
@@ -1230,6 +1539,18 @@ class RpeChart(Chart):
         for line in self.lines:
             line.update(chart_time, chart_size, screen_size)
 
+        for layer in self.block_layers.copy():
+            for block in layer.copy():
+                if block.appear_time > chart_time:
+                    break
+
+                if block.disappear_time <= chart_time:
+                    layer.remove(block)
+
+                    continue
+
+                block.update(chart_time, chart_size)
+
     def render(
         self,
         time: float,
@@ -1268,6 +1589,50 @@ class RpeChart(Chart):
 
         for line in self.front_lines:
             line.render(renderer, chart_size, screen_size)
+
+    def render_after_ui(
+        self,
+        time: float,
+        renderer: Renderer,
+        chart_size: tuple[float, float],
+        screen_size: tuple[int, int],
+    ):
+        for layer in self.block_layers:
+            normal_blocks = [
+                block for block in layer if not block.is_invert and block.is_display
+            ]
+            subtract_blocks = [
+                block for block in layer if block.is_invert and block.is_display
+            ]
+
+            should_render_block = normal_blocks or subtract_blocks
+            block_renderer = renderer.block_renderer
+
+            if should_render_block:
+                block_renderer.begin(screen_size, rpen_subtract=True)
+
+                for block in normal_blocks:
+                    block.render(renderer, chart_size, screen_size)
+
+                block_renderer.subtract_begin(screen_size)
+                for block in subtract_blocks:
+                    if not block.is_display:
+                        break
+
+                    block.render(renderer, chart_size, screen_size)
+
+                block_renderer.subtract_end(screen_size)
+
+                block_renderer.end(time, screen_size)
+
+            if should_render_block:
+                block_renderer.render_disabled(time, screen_size)
+
+            if should_render_block:
+                block_renderer.render_ready(time, screen_size)
+
+            if should_render_block:
+                block_renderer.render_active(time, screen_size)
 
     @classmethod
     def from_any(cls, data: Any) -> "RpeChart":
