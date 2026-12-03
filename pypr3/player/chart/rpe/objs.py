@@ -1501,9 +1501,9 @@ class RpeChart(Chart):
         logger.debug(f"#Blocks: {len(self.blocks)}")
         logger.debug(f"#Block layers: {len(self.block_layers)}")
 
-        self._init_note_assets()
+        self._init_note()
 
-    def _init_note_assets(self) -> None:
+    def _init_note(self) -> None:
         time_groups: dict[float, list[Note]] = {}
 
         for line in self.lines:
