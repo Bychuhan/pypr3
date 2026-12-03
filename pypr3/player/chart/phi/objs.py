@@ -11,6 +11,7 @@ from pypr3.player.chart.hit import Hit, HIT_GRID_SIZE, HIT_SIZE
 from pypr3.player.chart.note import NoteRenderable
 from pypr3.player.chart.phi.model import *
 from pypr3.player.chart.phi.easing import EASE_FUNCTIONS
+from pypr3.player.ui.phi import PhiPlayingUI
 from pypr3.renderer import Renderer, TextureRegistry
 from pypr3.utils import rotate_translate
 
@@ -734,6 +735,7 @@ class PhiChart(Chart):
         )
         self._judge = Judge(note_count)
 
+        self._ui: PhiPlayingUI | None = None
 
         logger.debug(f"#Lines: {len(self.lines)}")
         logger.debug(f"#Notes: {note_count}")
@@ -758,6 +760,11 @@ class PhiChart(Chart):
                 note.init_textures()
 
                 note.set_judge(self._judge)
+
+    def init_ui(self, renderer: Renderer):
+        self._ui = PhiPlayingUI(renderer, self._judge)
+
+        return self._ui
 
     def update(
         self, time: float, chart_size: tuple[float, float], screen_size: tuple[int, int]
