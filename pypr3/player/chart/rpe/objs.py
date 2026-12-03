@@ -19,6 +19,7 @@ from pypr3.player.ui.phi import PhiPlayingUI
 from pypr3.utils import rotate_translate
 from pypr3.renderer import Renderer, TextureRegistry
 from pypr3.renderer.text import TextTexture
+from pypr3.renderer.gif import GifTexture
 from pypr3.audio import SoundRegistry
 
 RPEN_RPE_VERSION = 200
@@ -113,7 +114,12 @@ def get_ease(
 
 
 def init_events(
-    events: list[NormalEventModel] | list[ColorEventModel] | list[TextEventModel],
+    events: (
+        list[NormalEventModel]
+        | list[MoveXEventModel]
+        | list[ColorEventModel]
+        | list[TextEventModel]
+    ),
     bpm_list: deque["BpmEvent"],
     event_type: "EventType",
     rpe_version: int = DEFAULT_RPE_VERSION,
@@ -123,6 +129,8 @@ def init_events(
             event_object = ColorEvent
         case EventType.TEXT:
             event_object = TextEvent
+        case EventType.GIF:
+            event_object = GifEvent
         case _:
             event_object = Event
 
@@ -308,6 +316,15 @@ class Event:
 
     def get_is_end(self, time: float) -> bool:
         return time >= self.end_time
+
+
+@dataclass
+class GifEvent(Event):
+    def get_value(self, time: float) -> Any:
+        if not self.start_time <= time < self.end_time:
+            return None
+
+        return super().get_value(time)
 
 
 @dataclass
@@ -639,6 +656,11 @@ class Line:
             for layer in [data.extended.textEvents]
             if layer
         ]
+        self.gif_events: list[deque[GifEvent]] = [
+            init_events(layer, self.bpm_list, EventType.GIF, self._rpe_version)
+            for layer in [data.extended.gifEvents]
+            if layer
+        ]
 
         self.note_groups = init_notes(
             self, [note for note in data.notes if note.type != NoteType.HOLD]
@@ -673,6 +695,10 @@ class Line:
             f"line.custom.{self.texture_file}" if self.has_texture else "none"
         )
 
+        self.gif_start_time: float = 0
+        self.gif_frame: int = 0
+        self.last_gif_progress: float | None = None
+
         self.anchor = data.anchor
         self.z_order = data.zOrder
 
@@ -694,6 +720,7 @@ class Line:
             | list[deque[ColorEvent]]
             | list[deque[SpeedEvent]]
             | list[deque[TextEvent]]
+            | list[deque[GifEvent]]
         ),
         default_value: Any = 0,
     ) -> Any:
@@ -721,6 +748,8 @@ class Line:
                     value += events[0].get_fp(time)
                 elif isinstance(events[0], TextEvent):
                     value += events[0].get_value(time)
+                elif isinstance(events[0], GifEvent):
+                    value = events[0].get_value(time)
                 else:
                     value += events[0].get_value(time)
 
@@ -891,6 +920,27 @@ class Line:
             self.text = self._update_events(time, self.text_events, "")
             self.font_name = self.text_events[0][0].font_name
 
+        if self.has_texture:
+            texture = TextureRegistry.get(self.texture_name)
+
+            if isinstance(texture, GifTexture):
+                gif_progress = None
+                if self.gif_events:
+                    gif_progress = self._update_events(time, self.gif_events, None)
+
+                if gif_progress is None:
+                    if not self.last_gif_progress is None:
+                        self.gif_start_time = (
+                            time - self.last_gif_progress * texture.duration
+                        )
+
+                    gif_time = time - self.gif_start_time
+                else:
+                    gif_time = gif_progress * texture.duration
+                self.gif_frame = texture.get_frame(gif_time)
+
+                self.last_gif_progress = gif_progress
+
         self._update_notes(time)
 
         self._update_hits(time)
@@ -964,6 +1014,7 @@ class Line:
                     rotation=self.rotation,
                     anchor=self.anchor,
                     color=(*self.color, self.alpha),
+                    gif_frame=self.gif_frame,
                 )
 
         else:
