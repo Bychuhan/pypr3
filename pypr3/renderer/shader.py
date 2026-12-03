@@ -106,3 +106,6 @@ class Shader:
         self._vbo.release()
         self._ibo.release()
         self._program.release()
+
+    def __contains__(self, item: str) -> bool:
+        return item in self._program
