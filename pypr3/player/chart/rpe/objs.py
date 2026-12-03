@@ -2,6 +2,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Callable
 from collections import deque
+from loguru import logger
 
 
 from pypr3.player.chart import Chart
@@ -14,6 +15,8 @@ from pypr3.utils import rotate_translate
 from pypr3.renderer import Renderer, TextureRegistry
 from pypr3.renderer.text import TextTexture
 from pypr3.audio import SoundRegistry
+
+RPEN_RPE_VERSION = 200
 
 RPE_SCREEN_WIDTH = 1350
 RPE_SCREEN_HEIGHT = 900
@@ -1097,6 +1100,12 @@ class RpeChart(Chart):
     def __init__(self, data: RpeChartModel) -> None:
         self.meta = data.META
 
+        self.rpe_version = self.meta.RPEVersion
+
+        logger.debug(
+            f"Chart format: {"RPEN" if self.rpe_version >= RPEN_RPE_VERSION else "RPE"} ({self.rpe_version})"
+        )
+
         self.offset = self.meta.offset / 1000
         self.bpm_list = init_bpm_list(data.BPMList)
 
@@ -1116,6 +1125,27 @@ class RpeChart(Chart):
 
         for line in self.lines:
             line.post_init(self.lines)
+
+        note_count = sum(
+            [
+                sum([len(group) for group in line.notes + line.holds])
+                for line in self.lines
+            ]
+        )
+        real_note_count = sum(
+            [
+                sum(
+                    [
+                        len([note for note in group if note.is_real])
+                        for group in line.notes + line.holds
+                    ]
+                )
+                for line in self.lines
+            ]
+        )
+
+        logger.debug(f"#Lines: {len(self.lines)}")
+        logger.debug(f"#Notes: {note_count} ({real_note_count})")
 
         self._init_note_assets()
 
