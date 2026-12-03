@@ -23,6 +23,7 @@ from pypr3.renderer import (
     Shader,
     ShaderRegistry,
 )
+from pypr3.renderer.gif import GifTexture
 
 BG_DIM_COLOR = (0, 0, 0, 0.5)
 CHART_DIM_COLOR = (0, 0, 0, 0.1)
@@ -38,7 +39,7 @@ class Player:
         self.info: ChartInfo | None = None
         self.charts: list[Chart] = []
         self.music: MusicCls = MusicCls()
-        self.illustration: mgl.Texture | None = None
+        self.illustration: mgl.Texture | GifTexture | None = None
         self.playing_ui: PlayingUI | None = None
 
         self._resource_manager = resource_manager
@@ -549,7 +550,9 @@ class Player:
                 chart.render(time, self._renderer, chart_size, screen_size)
 
             if self.playing_ui:
-                self.playing_ui.update(time, chart_size, screen_size)
                 self.playing_ui.render(time, self._renderer, chart_size, screen_size)
+
+            for chart in self.charts:
+                chart.render_after_ui(time, self._renderer, chart_size, screen_size)
 
             self._renderer.ctx.scissor = None
