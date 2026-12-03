@@ -31,6 +31,15 @@ class Chart(ABC):
     def init_ui(self, renderer: Renderer) -> PlayingUI | None:
         pass
 
+    def render_after_ui(
+        self,
+        time: float,
+        renderer: Renderer,
+        chart_size: tuple[float, float],
+        screen_size: tuple[int, int],
+    ):
+        pass
+
     def get_texture_assets(self) -> list[tuple[str, str]]:
         return []
 
