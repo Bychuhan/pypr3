@@ -732,9 +732,9 @@ class PhiChart(Chart):
         logger.debug(f"#Lines: {len(self.lines)}")
         logger.debug(f"#Notes: {note_count}")
 
-        self._init_note_assets()
+        self._init_note()
 
-    def _init_note_assets(self) -> None:
+    def _init_note(self) -> None:
         time_groups: dict[float, list[Note]] = {}
 
         for line in self.lines:
