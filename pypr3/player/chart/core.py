@@ -48,3 +48,6 @@ class Chart(ABC):
 
     def get_font_assets(self) -> list[tuple[str, str]]:
         return []
+
+    def get_shader_assets(self) -> list[tuple[str, str]]:
+        return []
