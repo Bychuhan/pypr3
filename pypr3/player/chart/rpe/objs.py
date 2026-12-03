@@ -1,7 +1,10 @@
 import re
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Any, Callable, cast
 from collections import deque
+
+
+import moderngl as mgl
 from loguru import logger
 
 
@@ -1577,7 +1580,7 @@ class RpeChart(Chart):
 
         hit_renderer.render_particles(screen_size=screen_size)
 
-        texture = TextureRegistry.get("hit_fx")
+        texture = cast(mgl.Texture, TextureRegistry.get("hit_fx"))
 
         if texture:
             hit_renderer.render_hits(

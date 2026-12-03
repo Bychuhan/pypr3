@@ -164,7 +164,9 @@ class BlockRenderer:
         with self._resource_manager.open(
             self._resource_manager.get_path(AssetCategory.TEXTURE, "block_displace.png")
         ) as f:
-            texture = TextureConverter.from_bytes(self._renderer.ctx, f.read())
+            texture = cast(
+                mgl.Texture, TextureConverter.from_bytes(self._renderer.ctx, f.read())
+            )
 
             glBindTexture(GL_TEXTURE_2D, texture.glo)
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_MIRRORED_REPEAT)
@@ -178,7 +180,9 @@ class BlockRenderer:
         with self._resource_manager.open(
             self._resource_manager.get_path(AssetCategory.TEXTURE, "block_spark.png")
         ) as f:
-            texture = TextureConverter.from_bytes(self._renderer.ctx, f.read())
+            texture = cast(
+                mgl.Texture, TextureConverter.from_bytes(self._renderer.ctx, f.read())
+            )
 
             texture.repeat_x = True
             texture.repeat_y = True

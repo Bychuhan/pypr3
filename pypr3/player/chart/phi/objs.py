@@ -1,6 +1,9 @@
 from collections import deque
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
+
+
+import moderngl as mgl
 from loguru import logger
 
 
@@ -848,7 +851,7 @@ class PhiChart(Chart):
         if texture:
             hit_renderer.render_hits(
                 screen_size=screen_size,
-                texture=texture,
+                texture=cast(mgl.Texture, texture),
                 grid_size=HIT_GRID_SIZE,
                 texture_size=(round(HIT_SIZE * w), round(HIT_SIZE * w)),
             )

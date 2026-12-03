@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, cast
 from abc import ABC, abstractmethod
 
 
@@ -40,6 +40,7 @@ class NoteRenderable(ABC):
                 tex = normal_tex
                 tex_w = NOTE_TEXTURE_WIDTH
 
+            tex = cast(mgl.Texture, tex)
             textures.append(tex)
             texture_sizes.append(self._calc_texture_size(tex, tex_w))
 
