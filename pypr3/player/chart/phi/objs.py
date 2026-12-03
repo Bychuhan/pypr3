@@ -144,7 +144,9 @@ class Line:
         )
         self.speed_events = init_speed_events(data.speedEvents, self.bpm)
 
-        self.notes, self.holds = init_notes(self, data.notesAbove, data.notesBelow)
+        self.note_groups, self.hold_groups = init_notes(
+            self, data.notesAbove, data.notesBelow
+        )
 
         self.x: float = 0
         self.y: float = 0
@@ -174,9 +176,9 @@ class Line:
                     pass
 
     def _update_notes(self, time: float):
-        for note in self.holds.copy():
+        for note in self.hold_groups.copy():
             if note.update(time):
-                self.holds.remove(note)
+                self.hold_groups.remove(note)
 
             if note.should_spawn_hit:
                 self.hits.append(
@@ -192,7 +194,7 @@ class Line:
             if note.base_fp > NOTE_MAX_VISIBLE_FP:
                 break
 
-        for group in self.notes.copy():
+        for group in self.note_groups.copy():
             for note in group.copy():
                 if note.update(time):
                     group.remove(note)
@@ -212,7 +214,7 @@ class Line:
                     break
 
             if not group:
-                self.notes.remove(group)
+                self.note_groups.remove(group)
 
     def _update_hits(self, time: float):
         for hit in self.hits.copy():
@@ -225,7 +227,7 @@ class Line:
         chart_size: tuple[float, float],
         screen_size: tuple[int, int],
     ):
-        for note in self.holds:
+        for note in self.hold_groups:
             if note.base_fp > NOTE_MAX_VISIBLE_FP:
                 break
 
@@ -237,7 +239,7 @@ class Line:
         chart_size: tuple[float, float],
         screen_size: tuple[int, int],
     ):
-        for group in self.notes:
+        for group in self.note_groups:
             for note in group:
                 if note.base_fp * note.base_speed > NOTE_MAX_VISIBLE_FP:
                     break
@@ -738,11 +740,11 @@ class PhiChart(Chart):
         time_groups: dict[float, list[Note]] = {}
 
         for line in self.lines:
-            for group in line.notes:
+            for group in line.note_groups:
                 for note in group:
                     time_groups.setdefault(note.time, []).append(note)
 
-            for note in line.holds:
+            for note in line.hold_groups:
                 time_groups.setdefault(note.time, []).append(note)
 
         for notes in time_groups.values():
