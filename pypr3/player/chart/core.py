@@ -3,6 +3,7 @@ from typing import Any
 
 
 from pypr3.renderer import Renderer
+from pypr3.player.ui import PlayingUI
 
 
 class Chart(ABC):
@@ -25,6 +26,9 @@ class Chart(ABC):
     @classmethod
     @abstractmethod
     def from_any(cls, data: Any) -> "Chart":
+        pass
+
+    def init_ui(self, renderer: Renderer) -> PlayingUI | None:
         pass
 
     def get_texture_assets(self) -> list[tuple[str, str]]:
