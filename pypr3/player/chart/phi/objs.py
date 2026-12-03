@@ -1,6 +1,7 @@
 from collections import deque
 from dataclasses import dataclass
 from typing import Any
+from loguru import logger
 
 
 from pypr3.audio import SoundRegistry
