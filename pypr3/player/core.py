@@ -29,6 +29,7 @@ CHART_DIM_COLOR = (0, 0, 0, 0.1)
 SIDE_DIM_COLOR = (0.1, 0.1, 0.1, 0.7)
 FONT_SIZE = 75
 MAX_ASPECT_RATIO = 16 / 9
+EXTRA_CHART_FILE_NAME = "extra.json"
 POST_SHADER_DEF_REGEX = re.compile(r"uniform\s+(\w+)\s+(\w+);\s*//\s*%([^%]+)%")
 
 
@@ -409,6 +410,32 @@ class Player:
                 self.playing_ui = chart.init_ui(self._renderer)
             else:
                 raise ValueError(f"Chart file not specified in info: {self.info}")
+
+            if EXTRA_CHART_FILE_NAME in file_names:
+                logger.debug(f"Loading chart: {EXTRA_CHART_FILE_NAME}")
+
+                with pez.open(EXTRA_CHART_FILE_NAME) as f:
+                    extra = json.load(f)
+
+                    chart = ChartParser.from_dict(extra)
+
+                    if (
+                        self.charts
+                        and hasattr(self.charts[0], "offset")
+                        and hasattr(chart, "offset")
+                    ):
+                        # TAT
+                        chart.offset = self.charts[0].offset  # type: ignore
+
+                    self.charts.append(chart)
+
+                self._load_chart_assets(
+                    pez,
+                    chart.get_texture_assets(),
+                    chart.get_sound_assets(),
+                    chart.get_font_assets(),
+                    chart.get_shader_assets(),
+                )
 
             if self.info.music:
                 logger.debug(f"Loading music: {self.info.music}")
