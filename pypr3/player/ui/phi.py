@@ -1,0 +1,206 @@
+from typing import TypedDict, Callable
+
+
+from pypr3.player.ui import PlayingUI
+from pypr3.player.chart.judge import Judge
+from pypr3.renderer import Renderer
+from pypr3.renderer.text import TextTexture
+
+
+class PhiPlayingUIText(TypedDict):
+    texture: TextTexture | None
+    text: str | Callable[[], str]
+    base_pos: tuple[float, float]  # w, h
+    offset: tuple[
+        tuple[float, float], tuple[float, float]
+    ]  # (x * w + x * h), (y * w + y * h)
+    size: tuple[
+        tuple[float, float], tuple[float, float]
+    ]  # (x * w + x * h), (y * w + y * h)
+    anchor: tuple[float, float]
+    max_width: tuple[None | float, None | float]
+    color: tuple[float, float, float, float]
+
+
+class PhiPlayingUIRect(TypedDict):
+    base_pos: tuple[float, float]  # w, h
+    offset: tuple[
+        tuple[float, float], tuple[float, float]
+    ]  # (x * w + x * h), (y * w + y * h)
+    size: tuple[
+        tuple[float, float], tuple[float, float]
+    ]  # (x * w + x * h), (y * w + y * h)
+    anchor: tuple[float, float]
+    color: tuple[float, float, float, float]
+
+
+class PhiPlayingUI(PlayingUI):
+    SCORE_ZFILL_WIDTH = 7
+    COMBO_LABEL = "COMBO"
+    FONT_NAME = "default"
+
+    def __init__(self, renderer: Renderer, judge: Judge):
+        self._font_name = self.FONT_NAME
+        self._font_size = renderer.text_renderer.get_font_size(self._font_name)
+        self._judge = judge
+        self._texts: list[PhiPlayingUIText] = [
+            {
+                # combo number
+                "texture": renderer.text_renderer.render_text("0", self._font_name),
+                "text": self._get_combo_number_text,
+                "base_pos": (0, 0.5),
+                "offset": ((0, 0), (0, -0.048667)),
+                "size": ((0, 0.00093111), (0, 0.00093111)),
+                "anchor": (0.5, 0.5),
+                "max_width": (None, None),
+                "color": (1, 1, 1, 1),
+            },
+            {
+                # combo
+                "texture": renderer.text_renderer.render_text(
+                    self.COMBO_LABEL, self._font_name
+                ),
+                "text": self.COMBO_LABEL,
+                "base_pos": (0, 0.5),
+                "offset": ((0, 0), (0, -0.095)),
+                "size": ((0, 0.00032), (0, 0.00032)),
+                "anchor": (0.5, 0.5),
+                "max_width": (None, None),
+                "color": (1, 1, 1, 1),
+            },
+            {
+                # score
+                "texture": renderer.text_renderer.render_text(
+                    "0000000", self._font_name
+                ),
+                "text": self._get_score_text,
+                "base_pos": (0.5, 0.5),
+                "offset": ((0, -0.036889), (0, -0.029222)),
+                "size": ((0, 0.00067222), (0, 0.00067222)),
+                "anchor": (1, 1),
+                "max_width": (None, None),
+                "color": (1, 1, 1, 1),
+            },
+            {
+                # name
+                "texture": renderer.text_renderer.render_text(
+                    "Unknown", self._font_name
+                ),
+                "text": "Unknown",
+                "base_pos": (-0.5, -0.5),
+                "offset": ((0, 0.04), (0, 0.031111)),
+                "size": ((0, 0.00048222), (0, 0.00048222)),
+                "anchor": (0, 0),
+                "max_width": (None, 0.647),  # TODO
+                "color": (1, 1, 1, 1),
+            },
+            {
+                # level
+                "texture": renderer.text_renderer.render_text(
+                    "Unknown", self._font_name
+                ),
+                "text": "Unknown",
+                "base_pos": (0.5, -0.5),
+                "offset": ((0, -0.04), (0, 0.031111)),
+                "size": ((0, 0.00048222), (0, 0.00048222)),
+                "anchor": (1, 0),
+                "max_width": (None, None),
+                "color": (1, 1, 1, 1),
+            },
+        ]
+
+        self._rects: list[PhiPlayingUIRect] = [
+            {
+                "base_pos": (-0.5, 0.5),
+                "offset": ((0, 0.0335731414868106), (0, -0.0371702637889688)),
+                "size": ((0, 0.01), (0, 0.0365707434052758)),
+                "anchor": (0, 1),
+                "color": (1, 1, 1, 1),
+            },
+            {
+                "base_pos": (-0.5, 0.5),
+                "offset": ((0, 0.0335731414868106), (0, -0.0371702637889688)),
+                "size": ((0, 0.01), (0, 0.0365707434052758)),
+                "anchor": (-1.97841726618705, 1),
+                "color": (1, 1, 1, 1),
+            },
+        ]
+
+    def update(
+        self, time: float, chart_size: tuple[float, float], screen_size: tuple[int, int]
+    ):
+        pass
+
+    def _get_ui_transform(
+        self, size: tuple[float, float], data: PhiPlayingUIRect | PhiPlayingUIText
+    ) -> tuple[tuple[float, float], tuple[float, float]]:
+        pos = (
+            size[0] * data["base_pos"][0]
+            + size[0] * data["offset"][0][0]
+            + size[1] * data["offset"][0][1],
+            size[1] * data["base_pos"][1]
+            + size[0] * data["offset"][1][0]
+            + size[1] * data["offset"][1][1],
+        )
+
+        scale = (
+            size[0] * data["size"][0][0] + size[1] * data["size"][0][1],
+            size[0] * data["size"][1][0] + size[1] * data["size"][1][1],
+        )
+
+        return pos, scale
+
+    def render(
+        self,
+        time: float,
+        renderer: Renderer,
+        chart_size: tuple[float, float],
+        screen_size: tuple[int, int],
+    ):
+        for data in self._texts:
+            text = data["text"]
+            if isinstance(text, str):
+                current_text = text
+            else:
+                current_text = text()
+            texture = data["texture"]
+
+            if not texture or texture.text != current_text:
+                if texture:
+                    texture.texture.release()
+
+                    del texture
+
+                data["texture"] = texture = renderer.text_renderer.render_text(
+                    current_text, self._font_name
+                )
+
+            pos, scale = self._get_ui_transform(chart_size, data)
+
+            renderer.render_texture(
+                screen_size,
+                texture,
+                *pos,
+                *scale,
+                rotation=0,
+                anchor=data["anchor"],
+                color=data["color"],
+            )
+
+        for data in self._rects:
+            pos, scale = self._get_ui_transform(chart_size, data)
+
+            renderer.render_rect(
+                screen_size,
+                *pos,
+                *scale,
+                rotation=0,
+                anchor=data["anchor"],
+                color=data["color"],
+            )
+
+    def _get_combo_number_text(self):
+        return str(self._judge.combo)
+
+    def _get_score_text(self):
+        return str(round(self._judge.score)).zfill(self.SCORE_ZFILL_WIDTH)
