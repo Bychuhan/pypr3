@@ -194,7 +194,9 @@ class NoteModel(BaseModel):
     type: NoteType = NoteType.TAP
     visibleTime: float = 999999
     yOffset: float = 0
-    hitsound: str | None = None
+    hitsound: str | None = Field(
+        None, validation_alias=AliasChoices("hitsound", "hitSound")
+    )
     judgeArea: float = 1
     tint: tuple[int, int, int] = Field(
         (255, 255, 255), validation_alias=AliasChoices("tint", "color")
