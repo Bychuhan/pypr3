@@ -713,10 +713,24 @@ class Block:
 
 class PhiChart(Chart):
     def __init__(self, data: PhiChartModel) -> None:
+        self.format_version = data.formatVersion
+
+        logger.debug(f"Chart format: Phi ({self.format_version})")
+
         self.offset = data.offset
         self.lines = [Line(line_model) for line_model in data.judgeLineList]
         self.blocks = [Block(block_model) for block_model in data.blockAreaList]
         self.blocks.sort(key=lambda x: x.appear_time)
+
+        note_count = sum(
+            [
+                sum([len(group) for group in line.note_groups + [line.hold_groups]])
+                for line in self.lines
+            ]
+        )
+
+        logger.debug(f"#Lines: {len(self.lines)}")
+        logger.debug(f"#Notes: {note_count}")
 
         self._init_note_assets()
 
