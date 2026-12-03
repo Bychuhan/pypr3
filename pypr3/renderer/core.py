@@ -24,7 +24,7 @@ class Renderer:
         resource_manager: ResourceManager,
         gl_version: int = 330,
         standalone: bool = False,
-        screen_size: tuple[int, int] | None = None
+        screen_size: tuple[int, int] | None = None,
     ) -> None:
         self._resource_manager = resource_manager
 

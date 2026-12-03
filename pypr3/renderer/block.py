@@ -144,7 +144,9 @@ class BlockRenderer:
                 indices=[0, 1, 2, 0, 3, 2],
             )
 
-            self._active_shader.set_uniform("u_fillColor", (0.7132075, 0.23549296, 0.23549296))
+            self._active_shader.set_uniform(
+                "u_fillColor", (0.7132075, 0.23549296, 0.23549296)
+            )
             self._active_shader.set_uniform("u_fillOpacity", 0.667)
             self._active_shader.set_uniform("u_fillStrength", 0.667)
             self._active_shader.set_uniform("u_edgeColor", (1, 0.33018857, 0.33018857))
