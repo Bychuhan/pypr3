@@ -737,6 +737,8 @@ class PhiChart(Chart):
 
         self._ui: PhiPlayingUI | None = None
 
+        self._should_render_block: bool = False
+
         logger.debug(f"#Lines: {len(self.lines)}")
         logger.debug(f"#Notes: {note_count}")
 
@@ -801,9 +803,9 @@ class PhiChart(Chart):
             block for block in self.blocks if block.is_subtract and block.is_display
         ]
 
-        should_render_block = normal_blocks or subtract_blocks
+        self._should_render_block = bool(normal_blocks) or bool(subtract_blocks)
         block_renderer = renderer.block_renderer
-        if should_render_block:
+        if self._should_render_block:
             block_renderer.begin(screen_size)
 
             for block in normal_blocks:
@@ -824,7 +826,7 @@ class PhiChart(Chart):
         for line in self.lines:
             line.render(renderer, chart_size, screen_size)
 
-        if should_render_block:
+        if self._should_render_block:
             block_renderer.render_disabled(time, screen_size)
 
         for line in self.lines:
@@ -851,11 +853,19 @@ class PhiChart(Chart):
                 texture_size=(round(HIT_SIZE * w), round(HIT_SIZE * w)),
             )
 
-        # TODO: Render after UI
-        if should_render_block:
+    def render_after_ui(
+        self,
+        time: float,
+        renderer: Renderer,
+        chart_size: tuple[float, float],
+        screen_size: tuple[int, int],
+    ):
+        block_renderer = renderer.block_renderer
+
+        if self._should_render_block:
             block_renderer.render_ready(time, screen_size)
 
-        if should_render_block:
+        if self._should_render_block:
             block_renderer.render_active(time, screen_size)
 
     @classmethod
