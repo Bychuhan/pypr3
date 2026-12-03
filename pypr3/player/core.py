@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-from io import TextIOWrapper
+from io import TextIOWrapper, BytesIO
 from typing import IO, Callable
 lazy from zipfile import ZipFile
 
@@ -83,10 +83,12 @@ class Player:
             try:
                 try:
                     # Font uses lazy loading; do NOT close the file object
-                    f = func(file_name)
+                    # ZipFile.open() is very slow...
+                    with func(file_name) as f:
+                        buffer = BytesIO(f.read())
 
                     self._renderer.text_renderer.load_font(
-                        name=font_name, path=f, size=FONT_SIZE
+                        name=font_name, path=buffer, size=FONT_SIZE
                     )
 
                     logger.opt(colors=True).info(
