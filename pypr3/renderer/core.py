@@ -7,6 +7,7 @@ from pypr3.renderer import Shader
 from pypr3.renderer.hit import HitRenderer
 from pypr3.renderer.text import TextRenderer, TextTexture
 from pypr3.renderer.block import BlockRenderer
+from pypr3.renderer.gif import GifTexture
 from pypr3.utils import rotate_translate
 
 DEFAULT_BLEND_FUNC = (
@@ -168,7 +169,7 @@ class Renderer:
     def render_texture_array(
         self,
         screen_size: tuple[int, int],
-        texture: mgl.TextureArray,
+        texture: mgl.TextureArray | GifTexture,
         x: float,
         y: float,
         w_scale: float,
@@ -182,17 +183,11 @@ class Renderer:
         if not self._texture_array_shader:
             return
 
-        x_pos, y_pos = x, y
-        if isinstance(texture, TextTexture):
-            y_offset = -texture.y_offset * h_scale * (1 - anchor[1])
-
-            x_pos, y_pos = rotate_translate(x_pos, y_pos, rotation, 0, y_offset)
-
         self._texture_array_shader.set_uniform("u_screenSize", screen_size)
         self._texture_array_shader.set_uniform(
             "u_textureSize", texture_size or (texture.width, texture.height)
         )
-        self._texture_array_shader.set_uniform("u_position", (x_pos, y_pos))
+        self._texture_array_shader.set_uniform("u_position", (x, y))
         self._texture_array_shader.set_uniform("u_scale", (w_scale, h_scale))
         self._texture_array_shader.set_uniform("u_rotation", rotation)
         self._texture_array_shader.set_uniform("u_anchor", anchor)
@@ -207,7 +202,7 @@ class Renderer:
     def render_texture(
         self,
         screen_size: tuple[int, int],
-        texture: mgl.Texture | TextTexture,
+        texture: mgl.Texture | TextTexture | GifTexture,
         x: float,
         y: float,
         w_scale: float,
@@ -216,7 +211,25 @@ class Renderer:
         anchor: tuple[float, float] = (0.5, 0.5),
         color: tuple[float, float, float, float] = (1, 1, 1, 1),
         texture_size: tuple[int, int] | None = None,
+        gif_frame: float = 0,
     ):
+        if isinstance(texture, GifTexture):
+            self.render_texture_array(
+                screen_size=screen_size,
+                texture=texture,
+                x=x,
+                y=y,
+                w_scale=w_scale,
+                h_scale=h_scale,
+                rotation=rotation,
+                anchor=anchor,
+                color=color,
+                texture_size=texture_size,
+                layer=gif_frame,
+            )
+
+            return
+
         if not self._texture_shader:
             return
 
