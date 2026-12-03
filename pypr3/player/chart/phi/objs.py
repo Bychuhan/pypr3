@@ -691,9 +691,6 @@ class Block:
         chart_size: tuple[float, float],
         screen_size: tuple[int, int],
     ):
-        if self.alpha <= 0:
-            return
-
         if not all(self.scale):
             return
 
