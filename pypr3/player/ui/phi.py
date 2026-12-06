@@ -160,6 +160,68 @@ class PhiPlayingUI(PlayingUI):
 
         return pos, scale
 
+    def _render_text(
+        self,
+        renderer: Renderer,
+        chart_size: tuple[float, float],
+        screen_size: tuple[int, int],
+        data: PhiPlayingUIText,
+    ):
+        if isinstance(data["display"], bool) and not data["display"]:
+            return data
+
+        if isinstance(data["display"], Callable) and not data["display"]():
+            return data
+
+        text = data["text"]
+        if isinstance(text, str):
+            current_text = text
+        else:
+            current_text = text()
+        texture = data["texture"]
+
+        if not texture or texture.text != current_text:
+            if texture:
+                texture.texture.release()
+
+                del texture
+
+            data["texture"] = texture = renderer.text_renderer.render_text(
+                current_text, self._font_name
+            )
+
+        pos, scale = self._get_ui_transform(chart_size, data)
+
+        renderer.render_texture(
+            screen_size,
+            texture,
+            *pos,
+            *scale,
+            rotation=data["rotation"],
+            anchor=data["anchor"],
+            color=data["color"],
+        )
+
+        return data
+
+    def _render_rect(
+        self,
+        renderer: Renderer,
+        chart_size: tuple[float, float],
+        screen_size: tuple[int, int],
+        data: PhiPlayingUIRect,
+    ):
+        pos, scale = self._get_ui_transform(chart_size, data)
+
+        renderer.render_rect(
+            screen_size,
+            *pos,
+            *scale,
+            rotation=data["rotation"],
+            anchor=data["anchor"],
+            color=data["color"],
+        )
+
     def render(
         self,
         time: float,
@@ -168,52 +230,10 @@ class PhiPlayingUI(PlayingUI):
         screen_size: tuple[int, int],
     ):
         for _, data in self._texts.items():
-            if isinstance(data["display"], bool) and not data["display"]:
-                continue
-
-            if isinstance(data["display"], Callable) and not data["display"]():
-                continue
-
-            text = data["text"]
-            if isinstance(text, str):
-                current_text = text
-            else:
-                current_text = text()
-            texture = data["texture"]
-
-            if not texture or texture.text != current_text:
-                if texture:
-                    texture.texture.release()
-
-                    del texture
-
-                data["texture"] = texture = renderer.text_renderer.render_text(
-                    current_text, self._font_name
-                )
-
-            pos, scale = self._get_ui_transform(chart_size, data)
-
-            renderer.render_texture(
-                screen_size,
-                texture,
-                *pos,
-                *scale,
-                rotation=data["rotation"],
-                anchor=data["anchor"],
-                color=data["color"],
-            )
+            self._render_text(renderer, chart_size, screen_size, data)
 
         for data in self._pause_rects:
-            pos, scale = self._get_ui_transform(chart_size, data)
-
-            renderer.render_rect(
-                screen_size,
-                *pos,
-                *scale,
-                rotation=data["rotation"],
-                anchor=data["anchor"],
-                color=data["color"],
-            )
+            self._render_rect(renderer, chart_size, screen_size, data)
 
     def _get_combo_number_text(self):
         return str(self._judge.combo)
