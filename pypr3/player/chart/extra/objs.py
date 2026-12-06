@@ -258,8 +258,6 @@ class ExtraChart(Chart):
         screen_size: tuple[int, int],
         effects: list[Effect],
     ):
-        scissor = renderer.ctx.scissor
-        renderer.ctx.scissor = None
         renderer.set_blend(False)
 
         self.ping_pong_fbo1 = self._resize_fbo(
@@ -312,7 +310,6 @@ class ExtraChart(Chart):
             source, target = target, source
 
         renderer.set_blend(True)
-        renderer.ctx.scissor = scissor
 
     def render(
         self,
