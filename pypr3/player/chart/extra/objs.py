@@ -98,12 +98,6 @@ class VarAnim:
         else:
             return self.start
 
-    def get_is_start(self, time: float) -> bool:
-        return time >= self.start_time
-
-    def get_is_end(self, time: float) -> bool:
-        return time >= self.end_time
-
 
 @dataclass
 class Effect:
@@ -135,7 +129,7 @@ class Effect:
                 while v and time >= v[0].end_time:
                     v.popleft()
 
-                if v and v[0].get_is_start(time):
+                if v and time >= v[0].start_time:
                     self.now_uniforms[k] = v[0].get_value(time)
             else:
                 self.now_uniforms[k] = v
