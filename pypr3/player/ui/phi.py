@@ -43,6 +43,8 @@ class PhiPlayingUI(PlayingUI):
     COMBO_LABEL = "COMBO"
     FONT_NAME = "default"
 
+    BAR_WHITE_WIDTH = 0.00299760191846523
+
     def __init__(self, renderer: Renderer, judge: Judge):
         self._font_name = self.FONT_NAME
         self._font_size = renderer.text_renderer.get_font_size(self._font_name)
@@ -137,9 +139,34 @@ class PhiPlayingUI(PlayingUI):
             },
         ]
 
+        _bar_height = 0.0107913669064748
+        self._progress_bar_rects: dict[str, PhiPlayingUIRect] = {
+            "white": {
+                "base_pos": (-0.5, 0.5),
+                "offset": ((0, 0), (0, 0)),
+                "size": ((0, self.BAR_WHITE_WIDTH), (0, _bar_height)),
+                "rotation": 0,
+                "anchor": (1, 1),
+                "color": (1, 1, 1, 1),
+            },
+            "gray": {
+                "base_pos": (-0.5, 0.5),
+                "offset": ((0, 0), (0, 0)),
+                "size": ((0, 0), (0, _bar_height)),
+                "rotation": 0,
+                "anchor": (0, 1),
+                "color": (0.56862745, 0.56862745, 0.56862745, 1),
+            },
+        }
+
+        self.music_length = 1
+
     def set_info(self, info: ChartInfo):
         self._texts["name"]["text"] = info.name
         self._texts["level"]["text"] = info.level
+
+    def set_music_length(self, length: float):
+        self.music_length = length
 
     def update(
         self, time: float, chart_size: tuple[float, float], screen_size: tuple[int, int]
@@ -227,6 +254,43 @@ class PhiPlayingUI(PlayingUI):
             color=data["color"],
         )
 
+    def _render_progress_bar(
+        self,
+        time: float,
+        renderer: Renderer,
+        chart_size: tuple[float, float],
+        screen_size: tuple[int, int],
+        rect_data: dict[str, PhiPlayingUIRect],
+    ):
+        bar_width = chart_size[0] + self.BAR_WHITE_WIDTH * chart_size[1]
+        progress = time / self.music_length
+
+        data = rect_data["white"]
+        white_pos, white_scale = self._get_ui_transform(chart_size, data)
+        renderer.render_rect(
+            screen_size,
+            *white_pos,
+            *white_scale,
+            rotation=data["rotation"],
+            anchor=(
+                data["anchor"][0] - progress * bar_width / white_scale[0],
+                data["anchor"][1],
+            ),
+            color=data["color"],
+        )
+
+        data = rect_data["gray"]
+        gray_pos, gray_scale = self._get_ui_transform(chart_size, data)
+        renderer.render_rect(
+            screen_size,
+            *gray_pos,
+            progress * bar_width - white_scale[0],
+            gray_scale[1],
+            rotation=data["rotation"],
+            anchor=data["anchor"],
+            color=data["color"],
+        )
+
     def render(
         self,
         time: float,
@@ -239,6 +303,10 @@ class PhiPlayingUI(PlayingUI):
 
         for data in self._pause_rects:
             self._render_rect(renderer, chart_size, screen_size, data)
+
+        self._render_progress_bar(
+            time, renderer, chart_size, screen_size, self._progress_bar_rects
+        )
 
     def _get_combo_number_text(self):
         return str(self._judge.combo)
