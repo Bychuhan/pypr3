@@ -157,16 +157,19 @@ def init_var_anim(
     data: list[VarAnimModel], bpm_list: deque[BpmEvent]
 ) -> deque[VarAnim]:
     return deque(
-        [
-            VarAnim(
-                start_time=convert_time(i.startTime, bpm_list),
-                end_time=convert_time(i.endTime, bpm_list),
-                start=init_var_value(i.start),
-                end=init_var_value(i.end),
-                ease_func=get_ease(i),
-            )
-            for i in data
-        ]
+        sorted(
+            [
+                VarAnim(
+                    start_time=convert_time(i.startTime, bpm_list),
+                    end_time=convert_time(i.endTime, bpm_list),
+                    start=init_var_value(i.start),
+                    end=init_var_value(i.end),
+                    ease_func=get_ease(i),
+                )
+                for i in data
+            ],
+            key=lambda x: x.start_time,
+        )
     )
 
 
