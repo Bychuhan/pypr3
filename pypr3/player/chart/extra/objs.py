@@ -279,13 +279,15 @@ class ExtraChart(Chart):
         renderer.ctx.copy_framebuffer(source, renderer.ctx.screen)
 
         valid_effects = [
-            e for e in effects if ShaderRegistry.get(e.shader_name) and e.now_uniforms
+            e
+            for e in effects
+            if ShaderRegistry.get(e.shader_name) and not e.now_uniforms is None
         ]
 
         for index, effect in enumerate(valid_effects):
             shader = ShaderRegistry.get(effect.shader_name)
 
-            if not shader or not effect.now_uniforms:
+            if not shader or effect.now_uniforms is None:
                 continue
 
             for k, v in effect.now_uniforms.items():
