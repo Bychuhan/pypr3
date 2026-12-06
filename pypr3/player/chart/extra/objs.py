@@ -177,7 +177,7 @@ def init_effects(data: list[EffectModel], bpm_list: deque[BpmEvent]) -> list[Eff
                 is_global=i.is_global,
                 uniforms={
                     k: (
-                        v
+                        init_var_value(v)
                         if isinstance(v, (float, int, tuple))
                         else init_var_anim(v, bpm_list)
                     )
