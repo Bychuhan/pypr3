@@ -1,6 +1,6 @@
 import warnings
 from dataclasses import dataclass, field
-from typing import Any, IO
+from typing import Any, IO, cast
 
 
 import pygame
@@ -67,8 +67,11 @@ class TextRenderer:
             empty = pygame.Surface((1, 1), pygame.SRCALPHA)
             data = pygame.image.tobytes(empty, "RGBA", False)
             return TextTexture(
-                texture=TextureConverter.from_bytes_with_wh(
-                    self._ctx, "RGBA", (1, 1), data
+                texture=cast(
+                    mgl.Texture,
+                    TextureConverter.from_bytes_with_wh(
+                        self._ctx, "RGBA", (1, 1), data
+                    ),
                 ),
                 font_size=self._font_sizes[font_name],
                 font_height=font.get_height(),
@@ -100,8 +103,11 @@ class TextRenderer:
         data = pygame.image.tobytes(result, "RGBA", False)
 
         return TextTexture(
-            texture=TextureConverter.from_bytes_with_wh(
-                self._ctx, "RGBA", result.get_size(), data
+            texture=cast(
+                mgl.Texture,
+                TextureConverter.from_bytes_with_wh(
+                    self._ctx, "RGBA", result.get_size(), data
+                ),
             ),
             font_size=self._font_sizes[font_name],
             font_height=font.get_height(),
