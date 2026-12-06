@@ -116,8 +116,11 @@ class TextRenderer:
     ) -> pygame.Surface:
         surfaces: list[pygame.Surface] = []
         for char in line:
-            surface = font.render(char, antialias, (255, 255, 255, 255))
-            surfaces.append(surface)
+            try:
+                surface = font.render(char, antialias, (255, 255, 255, 255))
+                surfaces.append(surface)
+            except pygame.error:
+                pass
 
         if not surfaces:
             return pygame.Surface((1, font.get_height()), pygame.SRCALPHA)
