@@ -32,6 +32,7 @@ class PhiPlayingUIRect(TypedDict):
     size: tuple[
         tuple[float, float], tuple[float, float]
     ]  # (x * w + x * h), (y * w + y * h)
+    rotation: float
     anchor: tuple[float, float]
     color: tuple[float, float, float, float]
 
@@ -121,6 +122,7 @@ class PhiPlayingUI(PlayingUI):
                 "base_pos": (-0.5, 0.5),
                 "offset": ((0, 0.0335731414868106), (0, -0.0371702637889688)),
                 "size": ((0, 0.01), (0, 0.0365707434052758)),
+                "rotation": 0,
                 "anchor": (0, 1),
                 "color": (1, 1, 1, 1),
             },
@@ -128,6 +130,7 @@ class PhiPlayingUI(PlayingUI):
                 "base_pos": (-0.5, 0.5),
                 "offset": ((0, 0.0335731414868106), (0, -0.0371702637889688)),
                 "size": ((0, 0.01), (0, 0.0365707434052758)),
+                "rotation": 0,
                 "anchor": (-1.97841726618705, 1),
                 "color": (1, 1, 1, 1),
             },
@@ -207,7 +210,7 @@ class PhiPlayingUI(PlayingUI):
                 screen_size,
                 *pos,
                 *scale,
-                rotation=0,
+                rotation=data["rotation"],
                 anchor=data["anchor"],
                 color=data["color"],
             )
