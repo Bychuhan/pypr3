@@ -327,7 +327,6 @@ class ExtraChart(Chart):
         chart_size: tuple[float, float],
         screen_size: tuple[int, int],
     ):
-
         self._use_effects(time, renderer, screen_size, self._now_global_effects)
 
     @classmethod
