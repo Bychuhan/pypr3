@@ -104,7 +104,7 @@ class PhiPlayingUI(PlayingUI):
             },
         }
 
-        self._rects: list[PhiPlayingUIRect] = [
+        self._pause_rects: list[PhiPlayingUIRect] = [
             {
                 "base_pos": (-0.5, 0.5),
                 "offset": ((0, 0.0335731414868106), (0, -0.0371702637889688)),
@@ -182,7 +182,7 @@ class PhiPlayingUI(PlayingUI):
                 color=data["color"],
             )
 
-        for data in self._rects:
+        for data in self._pause_rects:
             pos, scale = self._get_ui_transform(chart_size, data)
 
             renderer.render_rect(
