@@ -1,6 +1,7 @@
 from typing import TypedDict, Callable
 
 
+from pypr3.player.info.core import ChartInfo
 from pypr3.player.ui import PlayingUI
 from pypr3.player.chart.judge import Judge
 from pypr3.renderer import Renderer
@@ -135,6 +136,10 @@ class PhiPlayingUI(PlayingUI):
                 "color": (1, 1, 1, 1),
             },
         ]
+
+    def set_info(self, info: ChartInfo):
+        self._texts["name"]["text"] = info.name
+        self._texts["level"]["text"] = info.level
 
     def update(
         self, time: float, chart_size: tuple[float, float], screen_size: tuple[int, int]
