@@ -17,9 +17,11 @@ class PhiPlayingUIText(TypedDict):
     size: tuple[
         tuple[float, float], tuple[float, float]
     ]  # (x * w + x * h), (y * w + y * h)
+    rotation: float
     anchor: tuple[float, float]
     max_width: tuple[None | float, None | float]
     color: tuple[float, float, float, float]
+    display: bool | Callable[[], bool]
 
 
 class PhiPlayingUIRect(TypedDict):
@@ -50,9 +52,11 @@ class PhiPlayingUI(PlayingUI):
                 "base_pos": (0, 0.5),
                 "offset": ((0, 0), (0, -0.048667)),
                 "size": ((0, 0.00093111), (0, 0.00093111)),
+                "rotation": 0,
                 "anchor": (0.5, 0.5),
                 "max_width": (None, None),
                 "color": (1, 1, 1, 1),
+                "display": self._get_combo_display,
             },
             "combo": {
                 "texture": renderer.text_renderer.render_text(
@@ -62,9 +66,11 @@ class PhiPlayingUI(PlayingUI):
                 "base_pos": (0, 0.5),
                 "offset": ((0, 0), (0, -0.095)),
                 "size": ((0, 0.00032), (0, 0.00032)),
+                "rotation": 0,
                 "anchor": (0.5, 0.5),
                 "max_width": (None, None),
                 "color": (1, 1, 1, 1),
+                "display": self._get_combo_display,
             },
             "score": {
                 "texture": renderer.text_renderer.render_text(
@@ -74,9 +80,11 @@ class PhiPlayingUI(PlayingUI):
                 "base_pos": (0.5, 0.5),
                 "offset": ((0, -0.036889), (0, -0.029222)),
                 "size": ((0, 0.00067222), (0, 0.00067222)),
+                "rotation": 0,
                 "anchor": (1, 1),
                 "max_width": (None, None),
                 "color": (1, 1, 1, 1),
+                "display": True,
             },
             "name": {
                 "texture": renderer.text_renderer.render_text(
@@ -86,9 +94,11 @@ class PhiPlayingUI(PlayingUI):
                 "base_pos": (-0.5, -0.5),
                 "offset": ((0, 0.04), (0, 0.031111)),
                 "size": ((0, 0.00048222), (0, 0.00048222)),
+                "rotation": 0,
                 "anchor": (0, 0),
                 "max_width": (None, 0.647),  # TODO
                 "color": (1, 1, 1, 1),
+                "display": True,
             },
             "level": {
                 "texture": renderer.text_renderer.render_text(
@@ -98,9 +108,11 @@ class PhiPlayingUI(PlayingUI):
                 "base_pos": (0.5, -0.5),
                 "offset": ((0, -0.04), (0, 0.031111)),
                 "size": ((0, 0.00048222), (0, 0.00048222)),
+                "rotation": 0,
                 "anchor": (1, 0),
                 "max_width": (None, None),
                 "color": (1, 1, 1, 1),
+                "display": True,
             },
         }
 
@@ -153,6 +165,12 @@ class PhiPlayingUI(PlayingUI):
         screen_size: tuple[int, int],
     ):
         for _, data in self._texts.items():
+            if isinstance(data["display"], bool) and not data["display"]:
+                continue
+
+            if isinstance(data["display"], Callable) and not data["display"]():
+                continue
+
             text = data["text"]
             if isinstance(text, str):
                 current_text = text
@@ -177,7 +195,7 @@ class PhiPlayingUI(PlayingUI):
                 texture,
                 *pos,
                 *scale,
-                rotation=0,
+                rotation=data["rotation"],
                 anchor=data["anchor"],
                 color=data["color"],
             )
@@ -196,6 +214,9 @@ class PhiPlayingUI(PlayingUI):
 
     def _get_combo_number_text(self):
         return str(self._judge.combo)
+
+    def _get_combo_display(self):
+        return self._judge.combo >= 3
 
     def _get_score_text(self):
         return str(round(self._judge.score)).zfill(self.SCORE_ZFILL_WIDTH)
