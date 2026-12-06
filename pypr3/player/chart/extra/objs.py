@@ -126,7 +126,7 @@ class Effect:
                 continue
 
             if isinstance(v, deque):
-                while v and time >= v[0].end_time:
+                while len(v) >= 2 and time >= v[1].start_time:
                     v.popleft()
 
                 if v and time >= v[0].start_time:
