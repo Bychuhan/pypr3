@@ -43,9 +43,8 @@ class PhiPlayingUI(PlayingUI):
         self._font_name = self.FONT_NAME
         self._font_size = renderer.text_renderer.get_font_size(self._font_name)
         self._judge = judge
-        self._texts: list[PhiPlayingUIText] = [
-            {
-                # combo number
+        self._texts: dict[str, PhiPlayingUIText] = {
+            "combo_number": {
                 "texture": renderer.text_renderer.render_text("0", self._font_name),
                 "text": self._get_combo_number_text,
                 "base_pos": (0, 0.5),
@@ -55,8 +54,7 @@ class PhiPlayingUI(PlayingUI):
                 "max_width": (None, None),
                 "color": (1, 1, 1, 1),
             },
-            {
-                # combo
+            "combo": {
                 "texture": renderer.text_renderer.render_text(
                     self.COMBO_LABEL, self._font_name
                 ),
@@ -68,8 +66,7 @@ class PhiPlayingUI(PlayingUI):
                 "max_width": (None, None),
                 "color": (1, 1, 1, 1),
             },
-            {
-                # score
+            "score": {
                 "texture": renderer.text_renderer.render_text(
                     "0000000", self._font_name
                 ),
@@ -81,8 +78,7 @@ class PhiPlayingUI(PlayingUI):
                 "max_width": (None, None),
                 "color": (1, 1, 1, 1),
             },
-            {
-                # name
+            "name": {
                 "texture": renderer.text_renderer.render_text(
                     "Unknown", self._font_name
                 ),
@@ -94,8 +90,7 @@ class PhiPlayingUI(PlayingUI):
                 "max_width": (None, 0.647),  # TODO
                 "color": (1, 1, 1, 1),
             },
-            {
-                # level
+            "level": {
                 "texture": renderer.text_renderer.render_text(
                     "Unknown", self._font_name
                 ),
@@ -107,7 +102,7 @@ class PhiPlayingUI(PlayingUI):
                 "max_width": (None, None),
                 "color": (1, 1, 1, 1),
             },
-        ]
+        }
 
         self._rects: list[PhiPlayingUIRect] = [
             {
@@ -157,7 +152,7 @@ class PhiPlayingUI(PlayingUI):
         chart_size: tuple[float, float],
         screen_size: tuple[int, int],
     ):
-        for data in self._texts:
+        for _, data in self._texts.items():
             text = data["text"]
             if isinstance(text, str):
                 current_text = text
